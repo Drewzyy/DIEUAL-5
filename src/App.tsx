@@ -143,6 +143,9 @@ export default function App() {
   const r = v.reviews[v.current];
   const setR = (f: (r: ReviewState) => ReviewState) => setV((x) => ({ ...x, reviews: { ...x.reviews, [x.current]: { ...f(x.reviews[x.current]), updated: new Date().toISOString() } } }));
   const studyFor = (p: Project) => p.chartpilotStudy || p.shortId || p.name;
+  // Studies are stored under a key that may be a number (a project's shortId). Show the project's
+  // title instead, without changing the key the data is stored under, so nothing is orphaned.
+  const studyLabel = (key: string) => (v.tracker?.projects ?? []).find((p) => studyFor(p) === key)?.name || key;
   const linkStudy = (p: Project, n: string) => setT((t) => ({ ...t, projects: t.projects.map((q) => q.id === p.id ? { ...q, chartpilotStudy: n } : q) }));
   const openChartReview = (p: Project, t: ReviewTab = "Reviews") => { const n = studyFor(p); ensureStudy(n); if (!p.chartpilotStudy) linkStudy(p, n); setTab(t); setPage("Chart Review"); };
   // Live onboarding checklist for one project, read straight from saved data.
@@ -204,7 +207,7 @@ export default function App() {
           <span className="muted small">Study</span>
           <select data-tour="study-select" value={v.active} onChange={(e) => e.target.value === "+" ? newStudy() : setV((x) => ({ ...x, active: e.target.value, current: "" }))}>
             {!v.active && <option value="">None yet</option>}
-            {Object.keys(v.studies).map((n) => <option key={n}>{n}</option>)}
+            {Object.keys(v.studies).map((n) => <option key={n} value={n}>{studyLabel(n)}</option>)}
             <option value="+">+ New study</option>
           </select>
           {addingStudy && <><input autoFocus placeholder="Study name" value={studyName} onChange={(e) => setStudyName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveStudy(); if (e.key === "Escape") setAddingStudy(false); }} />
