@@ -28,7 +28,7 @@ const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d 
 const STUDIES = [{ key: "c", name: "COBTT", total: 200, due: dayAt(2026, 12, 31) }, { key: "p", name: "PEG", total: 70, due: dayAt(2027, 1, 5) }];
 const OFF = [dayAt(2026, 12, 24), dayAt(2026, 12, 25)];   // family holidays
 const MCAT = dayAt(2027, 3, 12);
-const TASKS = [["wake", "Up, no snooze, light", "8:00"], ["food", "Protein breakfast", "8:15"], ["anki", "Anki due cards", "8:45"], ["fl2", "Finish FL2 review", "9:30"], ["uworld", "15 Q, review, 15 Q, review", "9:30"], ["cars", "10 CARS and review", "12:00"], ["charts", "Chart target", "1:15"], ["gym", "Gym", "5:15"], ["sleep", "In bed by 11:30", "11:30"]];
+const TASKS = [["wake", "Up, no snooze, light", "8:00"], ["food", "Protein breakfast", "8:15"], ["anki", "Anki due cards", "8:45"], ["fl2", "Finish FL2 review", "9:30"], ["uworld", "30 Qs in two 15s", "9:30"], ["cars", "10 CARS and review", "12:00"], ["charts", "Chart target", "1:15"], ["gym", "Gym", "5:15"], ["sleep", "In bed by 11:30", "11:30"]];
 
 const P = (light, dark) => ({ light, dark }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const S = system({ ground: P("#DCC3A1", "#1E1F22"), well: P("#CDAF88", "#2C2D31"), ink: P("#2B1C0E", "#F2EEE8"), gray: P("#2B1C0EBF", "#F2EEE8B8"), accent: P("#6B3A10", "#D9B48A"), muted: P("#2B1C0EB8", "#F2EEE89E") });
@@ -72,34 +72,53 @@ function add(ctx, n) {
   e[s.key] = Math.max(0, (e[s.key] ?? 0) + n);
   ctx.state.log = { ...ctx.state.log, [d]: e };
 }
-const canUndo = ctx => STUDIES.some(x => (dayLog(ctx, today(ctx))[x.key] ?? 0) > 0);
 
 const bar = (frac, w) => ZStack({ align: "leading", width: w, height: 10 }, Capsule({ fill: { color: S.ink, opacity: 0.18 }, width: w, height: 10 }), Capsule({ fill: S.accent, width: Math.max(10, frac * w), height: 10, hidden: frac <= 0 }));
 const heroOf = (m, font, short) => m ? hero(short ? m.name + " charts" : m.name + " charts left", short ? m.left + " left" : count(m.left, "chart"), font, { minScale: 0.8 }) : hero("Research", short ? "Done" : "All done", font);
 const subOf = (ctx, m) => m ? m.line : "MCAT in " + count(mcatDays(ctx), "day");
-const plus = (ctx, m, o = {}) => main("Add 1 chart", "add", { n: 1 }, { icon: "plus", hidden: !m, maxWidth: "infinity", ...o });
-const undo = (ctx, o = {}) => quiet("Undo", "add", { n: -1 }, { icon: "arrow-bend-up-left", hidden: !canUndo(ctx), ...o });
+const nameOf = (x, m) => x[0] === "charts" ? (m ? count(m.pace, "chart") + " for " + m.name : "Chart target") : x[1];
+function plan(ctx) { const done = dayLog(ctx, today(ctx)).t, open = tasksFor(ctx).filter(x => !done.includes(x[0])); return [open[0], open.slice(1)]; }
+const chartsNow = (ctx, m) => !!m && plan(ctx)[0]?.[0] === "charts";
+const canUndo = ctx => { const m = mission(ctx), e = dayLog(ctx, today(ctx)); return (chartsNow(ctx, m) && (e[m.key] ?? 0) > 0) || e.t.length > 0; };
+function undoIt(ctx) {
+  const d = today(ctx), m = mission(ctx);
+  if (chartsNow(ctx, m) && (dayLog(ctx, d)[m.key] ?? 0) > 0) return add(ctx, -1);
+  const e = { t: [], ...dayLog(ctx, d) }; e.t = e.t.slice(0, -1); ctx.state.log = { ...ctx.state.log, [d]: e };
+}
+const undoRound = ctx => round("arrow-bend-up-left", "Undo", "undo", {}, { hidden: !canUndo(ctx) });
+// The block at the top: what to do right now, and its buttons.
+function now(ctx, m, small) {
+  const [cur, rest] = plan(ctx), charts = cur?.[0] === "charts" && !!m;
+  const head = !cur ? hero("Today", "All done", small ? 28 : 34, { height: small ? 34 : 41 })
+    : charts ? hero(small ? m.name + " charts" : "Now: " + m.name + " charts", small ? m.left + " left" : count(m.left, "chart") + " left", small ? 28 : 34, { minScale: 0.8, height: small ? 34 : 41 })
+    : small ? VStack({ align: "leading", spacing: 6 }, second("Now, " + cur[2], 15), t(nameOf(cur, m), 15, "bold", { lineLimit: 2, accentable: true }))
+    : hero("Now, " + cur[2], nameOf(cur, m), 28, { minScale: 0.7, height: 41 });
+  const sub = small ? (charts ? m.pace + " a day" : count(rest.length, "task") + " after") : charts ? m.pace + " a day, " + count(m.work, "day") + " left" : rest[0] ? "Next: " + nameOf(rest[0], m) : cur ? "Last task today" : "MCAT in " + count(mcatDays(ctx), "day");
+  const buttons = h => { return HStack({ spacing: 8 }, charts ? main(small ? "Add 1" : "Add 1 chart", "add", { n: 1 }, { icon: small ? undefined : "plus", height: h, maxWidth: "infinity" })
+      : main("Done", "toggle", { id: cur?.[0] ?? "none" }, { icon: small ? undefined : "check", height: h, maxWidth: "infinity", hidden: !cur }),
+    small ? null : quiet("Done", "toggle", { id: "charts", slot: 2 }, { height: h, width: 76, hidden: !charts }), undoRound(ctx)); };
+  const tasks = tasksFor(ctx), frac = charts ? m.frac : (tasks.length - rest.length - (cur ? 1 : 0)) / tasks.length;
+  return { head, sub, buttons, frac, rest };
+}
 
 function row(ctx, [id, name, meta], h, m) {
   const on = dayLog(ctx, today(ctx)).t.includes(id);
-  const label = id === "charts" ? (m ? count(m.pace, "chart") + " for " + m.name : "Chart target") : name;
-  return Button({ action: "toggle", args: { id } }, HStack({ spacing: 10, height: h, maxWidth: "infinity" },
+  const label = nameOf([id, name], m);
+  return Button({ action: "toggle", args: { id, row: 1 } }, HStack({ spacing: 10, height: h, maxWidth: "infinity" },
     Icon(on ? "check-square" : "square", { font: 20, style: on ? "fill" : "regular", color: on ? GREEN : S.gray, label: (on ? "Done, " : "Not done, ") + label }),
     t(label, 15, "semibold", { color: on ? S.muted : S.ink, ...LEFT }), second(meta, 15, { fixedSize: true, monospacedDigit: true })));
 }
 function checklist(ctx, m, listH) {
-  const tasks = tasksFor(ctx), n = Math.max(1, Math.min(tasks.length, Math.floor((listH - 40) / 40))), h = (listH - 40) / n;
-  const doneN = dayLog(ctx, today(ctx)).t.filter(id => tasks.some(x => x[0] === id)).length;
-  return List({ id: "today", spacing: 0 }, Header({ height: 40 }, t(doneN === tasks.length ? "All done today" : count(tasks.length - doneN, "task") + " left today", 17, "semibold", { minScale: 0.8, frameAlign: "topLeading", maxWidth: "infinity" })), tasks.map(x => row(ctx, x, h, m)));
+  const [cur, rest] = plan(ctx), n = Math.max(1, Math.min(Math.max(rest.length, 1), Math.floor((listH - 40) / 40))), h = (listH - 40) / n;
+  if (!rest.length) return VStack({ ...FULL, align: "leading", spacing: 0 }, t(cur ? "Nothing after this" : "Day complete", 17, "semibold", { height: 40, frameAlign: "topLeading", ...LEFT }), Spacer({ minLength: 0 }));
+  return List({ id: "today", spacing: 0 }, Header({ height: 40 }, t(count(rest.length, "task") + " after this", 17, "semibold", { minScale: 0.8, frameAlign: "topLeading", maxWidth: "infinity" })), rest.map(x => row(ctx, x, h, m)));
 }
 function top(ctx, m, w) {
-  const [face, how] = mood(ctx), n = streakOf(ctx);
+  const [face, how] = mood(ctx), n = streakOf(ctx), x = now(ctx, m);
   return VStack({ align: "leading", spacing: 12, width: w },
-    HStack({ align: "top", spacing: 8 }, heroOf(m, 34), Spacer({ minLength: 0 }), Icon(face, { font: 44, style: "duotone", color: S.ink, fill: face === "smiley-sad" ? P("#9AA3AD", "#6B7480") : P("#FFD43B", "#E8B500"), label: how, frameAlign: "topTrailing" })),
-    HStack({ spacing: 8 }, second(m ? (m.off ? "Family day" : m.pace + " a day, " + count(m.work, "day") + " left") : "MCAT in " + count(mcatDays(ctx), "day"), 15, LEFT),
-      t(n ? count(n, "day") + " streak" : "No streak yet", 15, "semibold", { fixedSize: true })),
-    bar(m ? m.frac : 1, w),
-    HStack({ spacing: 8 }, plus(ctx, m), undo(ctx, { height: 40 })));
+    HStack({ align: "top", spacing: 8 }, x.head, Spacer({ minLength: 0 }), Icon(face, { font: 44, style: "duotone", color: S.ink, fill: face === "smiley-sad" ? P("#9AA3AD", "#6B7480") : P("#FFD43B", "#E8B500"), label: how, frameAlign: "topTrailing" })),
+    HStack({ spacing: 8 }, second(x.sub, 15, LEFT), t(n ? count(n, "day") + " streak" : "No streak yet", 15, "semibold", { fixedSize: true })),
+    bar(x.frac, w), x.buttons(40));
 }
 
 widget = {
@@ -108,21 +127,18 @@ widget = {
   timeline(ctx) { const noons = Array.from({ length: 3 }, (_, i) => { const d = new Date(ctx.now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12).getTime() + 1000, state: {} }; }).filter(e => e.at > ctx.now); return [...midnights(ctx.now), ...noons].sort((a, b) => a.at - b.at); },
   actions: {
     add(ctx, a) { add(ctx, a?.n ?? 1); },
-    toggle(ctx, a) { const d = today(ctx), e = { t: [], ...dayLog(ctx, d) }; e.t = e.t.includes(a.id) ? e.t.filter(x => x !== a.id) : [...e.t, a.id]; ctx.state.log = { ...ctx.state.log, [d]: e }; },
+    undo(ctx) { undoIt(ctx); },
+    toggle(ctx, a) { if (!a?.id || a.id === "none") return; const d = today(ctx), e = { t: [], ...dayLog(ctx, d) }; e.t = e.t.includes(a.id) ? e.t.filter(x => x !== a.id) : [...e.t, a.id]; ctx.state.log = { ...ctx.state.log, [d]: e }; },
   },
-  leftOut: { small: ["toggle"], medium: ["toggle"] },
   render(ctx) {
     const f = ctx.family, m = mission(ctx), root = { ...S.root, align: "leading", spacing: 0 }, w = ctx.width - 40;
-    if (f === "small") return VStack(root, heroOf(m, 34, true), Text(subOf(ctx, m), { font: 13, color: S.gray, lineLimit: 1, padding: { top: 4 } }), Spacer({ minLength: 4 }),
-      m ? HStack({ spacing: 8, margin: { horizontal: -4, bottom: -4 } }, main("Add 1", "add", { n: 1 }, { height: 36, maxWidth: "infinity" }), round("arrow-bend-up-left", "Undo", "add", { n: -1 }, { hidden: !canUndo(ctx) }))
-        : HStack({ spacing: 8, margin: { horizontal: -4, bottom: -4 } }, quiet("Undo", "add", { n: -1 }, { icon: "arrow-bend-up-left", height: 36, hidden: !canUndo(ctx) })));
-    if (f === "medium") return VStack(root,
-      HStack({ align: "top", spacing: 8 }, heroOf(m, 34), Spacer({ minLength: 0 }), VStack({ align: "trailing", spacing: 6 },
-        t(m ? count(m.pace, "chart") + " a day" : "MCAT", 17, "semibold"), second(m ? (m.off ? "Family day" : count(m.work, "work day") + " left") : "in " + count(mcatDays(ctx), "day"), 15))),
-      Spacer({ minLength: 8 }), bar(m ? m.frac : 1, w), Spacer({ minLength: 10 }),
-      HStack({ spacing: 8, margin: { horizontal: -4, bottom: -4 } }, plus(ctx, m, { height: 36 }), undo(ctx, { height: 36 })));
+    if (f === "small") { const x = now(ctx, m, true);
+      return VStack(root, x.head, Text(x.sub, { font: 13, color: S.gray, lineLimit: 1, padding: { top: 4 } }), Spacer({ minLength: 4 }), HStack({ margin: { horizontal: -4, bottom: -4 } }, x.buttons(36))); }
+    if (f === "medium") { const x = now(ctx, m), [face, how] = mood(ctx);
+      return VStack(root, HStack({ align: "top", spacing: 8 }, x.head, Spacer({ minLength: 0 }), Icon(face, { font: 40, style: "duotone", color: S.ink, fill: face === "smiley-sad" ? P("#9AA3AD", "#6B7480") : P("#FFD43B", "#E8B500"), label: how })),
+        Spacer({ minLength: 4 }), HStack({ spacing: 12, height: 18 }, bar(x.frac, w - 122), t(streakOf(ctx) ? count(streakOf(ctx), "day") + " streak" : "No streak yet", 15, "semibold", { width: 110, textAlign: "trailing", frameAlign: "trailing" })), Spacer({ minLength: 6 }), HStack({ margin: { horizontal: -4, bottom: -4 } }, x.buttons(36))); }
     if (f === "extraWide") { const cw = (w - 32) / 2;
-      return HStack({ ...root, align: "top", spacing: 32 }, VStack({ align: "leading", spacing: 16, width: cw }, top(ctx, m, cw), deadlines(ctx, cw)), VStack({ width: cw, maxHeight: "infinity" }, checklist(ctx, m, ctx.height - 40))); }
+      return HStack({ ...root, align: "top", spacing: 32 }, VStack({ align: "leading", spacing: 14, width: cw }, top(ctx, m, cw), deadlines(ctx, cw)), VStack({ width: cw, maxHeight: "infinity" }, checklist(ctx, m, ctx.height - 40))); }
     const head = top(ctx, m, w);
     if (f === "large") return VStack(root, head, Spacer({ minLength: 16, maxHeight: 16 }), checklist(ctx, m, ctx.height - 40 - 165 - 16));
     return VStack(root, head, Spacer({ minLength: 16, maxHeight: 16 }), checklist(ctx, m, ctx.height - 40 - 165 - 32 - 138), Spacer({ minLength: 16, maxHeight: 16 }), deadlines(ctx, w));
@@ -130,8 +146,8 @@ widget = {
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
     circular: ctx => { const m = mission(ctx); return m ? Gauge({ value: m.total - m.left, max: m.total, valueLabel: String(m.left), label: m.name, style: "circularCapacity" }) : VStack({ spacing: 0 }, Text("MCAT", { font: 13 }), Text(String(mcatDays(ctx)), { font: 17, weight: "bold", lineLimit: 1, minScale: 0.6 })); },
-    rectangular: ctx => { const m = mission(ctx); return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
-      Text(m ? m.name + " charts" : "Research done", { font: 15, weight: "semibold", lineLimit: 1 }), Text(m ? m.left + " left, " + m.pace + " a day" : "MCAT in " + count(mcatDays(ctx), "day"), { font: 15, lineLimit: 1, minScale: 0.6 }),
+    rectangular: ctx => { const m = mission(ctx), cur = plan(ctx)[0]; return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
+      Text(cur ? "Now: " + nameOf(cur, m) : "All done today", { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.6 }), Text(m ? m.left + " left, " + m.pace + " a day" : "MCAT in " + count(mcatDays(ctx), "day"), { font: 15, lineLimit: 1, minScale: 0.6 }),
       Progress({ value: m ? m.total - m.left : 1, total: m ? m.total : 1 })); },
     inline: ctx => { const m = mission(ctx); return Text(m ? m.name + " " + m.left + " left" : "MCAT in " + count(mcatDays(ctx), "day")); },
   },
