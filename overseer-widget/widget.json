@@ -1,5 +1,5 @@
 {
- "skill": "3d5867d2.0955ecbe",
+ "skill": "3d5867d2.b9085239",
  "harness": "1.1",
  "name": "Overseer",
  "prompt": "Full screen daily command widget I look at every day and work from: current mission (COBTT charts, 200 left, due Dec 31; then PEG study, 70 charts, due Jan 5), charts per day needed, today's checklist (chart target, finish FL2 review by Dec 31, 15 questions + review twice, 10 CARS, Anki, gym, bed by 11:30), deadlines and MCAT test countdown to Mar 12 2027. Family days Dec 24 and 25. Checklist in the order to do it after waking: up at 8 no snooze, protein breakfast, Anki, FL2 review, 15Q blocks, CARS, charts, gym, bed by 11:30; each with its start time.",
@@ -9,7 +9,7 @@
   "idea": "Charts left, pace per day, today's checklist",
   "hero": "Charts left on the current study",
   "archetype": "number",
-  "palette": "light red ground, deep red ink and accent",
+  "palette": "light brown in light mode, charcoal in dark mode, warm tan accent",
   "type": "default"
  },
  "hosts": [],

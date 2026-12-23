@@ -31,7 +31,7 @@ const MCAT = dayAt(2027, 3, 12);
 const TASKS = [["wake", "Up, no snooze, light", "8:00"], ["food", "Protein breakfast", "8:15"], ["anki", "Anki due cards", "8:45"], ["fl2", "Finish FL2 review", "9:30"], ["uworld", "15 Q, review, 15 Q, review", "9:30"], ["cars", "10 CARS and review", "12:00"], ["charts", "Chart target", "1:15"], ["gym", "Gym", "5:15"], ["sleep", "In bed by 11:30", "11:30"]];
 
 const P = (light, dark) => ({ light, dark }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
-const S = system({ ground: P("#FEC4BE", "#431614"), well: P("#FFABA3", "#572220"), ink: P("#371210", "#FFEDEB"), gray: P("#371210BF", "#FFEDEBB8"), accent: P("#8A0314", "#FFB0A9"), muted: P("#371210B8", "#FFEDEB9E") });
+const S = system({ ground: P("#DCC3A1", "#1E1F22"), well: P("#CDAF88", "#2C2D31"), ink: P("#2B1C0E", "#F2EEE8"), gray: P("#2B1C0EBF", "#F2EEE8B8"), accent: P("#6B3A10", "#D9B48A"), muted: P("#2B1C0EB8", "#F2EEE89E") });
 const { t, second, main, quiet, round, hero, box } = S;
 
 const today = ctx => dayOf(ctx.now, ctx.timeZone);
