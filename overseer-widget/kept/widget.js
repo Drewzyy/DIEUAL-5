@@ -28,7 +28,7 @@ const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d 
 const STUDIES = [{ key: "c", name: "COBTT", total: 200, due: dayAt(2026, 12, 31) }, { key: "p", name: "PEG", total: 70, due: dayAt(2027, 1, 5) }];
 const OFF = [dayAt(2026, 12, 24), dayAt(2026, 12, 25)];   // family holidays
 const MCAT = dayAt(2027, 3, 12);
-const TASKS = [["fl2", "Finish FL2 review", "by Dec 31"], ["charts", "Chart target", "research"], ["uworld", "15 Q, review, 15 Q, review", "2.5 h"], ["cars", "10 CARS and review", "45 min"], ["anki", "Anki reviews", "30 min"], ["gym", "Gym", "60 min"], ["sleep", "In bed by 11:30", "7.5 h sleep"]];
+const TASKS = [["wake", "Up, no snooze, light", "8:00"], ["food", "Protein breakfast", "8:15"], ["anki", "Anki due cards", "8:45"], ["fl2", "Finish FL2 review", "9:30"], ["uworld", "15 Q, review, 15 Q, review", "9:30"], ["cars", "10 CARS and review", "12:00"], ["charts", "Chart target", "1:15"], ["gym", "Gym", "5:15"], ["sleep", "In bed by 11:30", "11:30"]];
 
 const P = (light, dark) => ({ light, dark }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const S = system({ ground: P("#FEC4BE", "#431614"), well: P("#FFABA3", "#572220"), ink: P("#371210", "#FFEDEB"), gray: P("#371210BF", "#FFEDEBB8"), accent: P("#8A0314", "#FFB0A9"), muted: P("#371210B8", "#FFEDEB9E") });
@@ -85,7 +85,7 @@ function row(ctx, [id, name, meta], h, m) {
   const label = id === "charts" ? (m ? count(m.pace, "chart") + " for " + m.name : "Chart target") : name;
   return Button({ action: "toggle", args: { id } }, HStack({ spacing: 10, height: h, maxWidth: "infinity" },
     Icon(on ? "check-square" : "square", { font: 20, style: on ? "fill" : "regular", color: on ? GREEN : S.gray, label: (on ? "Done, " : "Not done, ") + label }),
-    t(label, 15, "semibold", { color: on ? S.muted : S.ink, ...LEFT }), second(id === "charts" && m ? "~" + Math.round(m.pace * 12 / 60 * 10) / 10 + " h" : meta, 15, { fixedSize: true })));
+    t(label, 15, "semibold", { color: on ? S.muted : S.ink, ...LEFT }), second(meta, 15, { fixedSize: true, monospacedDigit: true })));
 }
 function checklist(ctx, m, listH) {
   const tasks = tasksFor(ctx), n = Math.max(1, Math.min(tasks.length, Math.floor((listH - 40) / 40))), h = (listH - 40) / n;
