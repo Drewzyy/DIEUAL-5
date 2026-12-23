@@ -83,7 +83,7 @@ $("read").onclick = async () => {
 
 $("practice").onclick = async () => {
   const r = await CPBridge.post("/inbox", { kind: "practice" });
-  if (r.ok) show("ok", "Opened the practice run in ChartPilot. Switch to the app, pick a route, and use Practice capture.");
+  if (r.ok) show("ok", "Opened Training in ChartPilot. Switch to the app to practice reading charts and confirming fields.");
   else show("bad", r.error === "unreachable" ? "ChartPilot is not reachable. Start the app, then try again." : r.error === "no-token" ? "Not paired yet." : r.error);
 };
 

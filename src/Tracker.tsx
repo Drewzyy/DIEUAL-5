@@ -1,12 +1,19 @@
 import { useState, ReactNode } from "react";
 import { ConfirmButton } from "./ui";
 import { saveTextFile } from "./core/files";
-import { PHASES, STATUS, STEPS, Tracker, Project, Task, Parsed, newProject, parseUpdate, applyUpdate, importInto, daysBetween, ymd, uid } from "./core/tracker";
+import { PHASES, STATUS, STEPS, Tracker, Project, Task, Parsed, newProject, parseUpdate, applyUpdate, importInto, stageStatus, daysBetween, ymd, uid } from "./core/tracker";
 
 const tone = (v: string) => /Approved|Executed|Complete|Access Granted|Data Entry/.test(v) ? "ok" : /N\/A|Not Started/.test(v) ? "" : "wait";
-function Rail({ phase, onPick, big }: { phase: number; onPick?: (n: number) => void; big?: boolean }) {
-  return <div className={big ? "trail big" : "trail"}>{PHASES.map((ph, i) => <span key={ph} title={ph} onClick={onPick ? () => onPick(i + 1) : undefined}
-    className={"tn " + (i + 1 < phase ? "done" : i + 1 === phase ? "cur" : "")}>{big ? ph : ""}</span>)}</div>;
+// Connected stepper. Each stage is colored by stageStatus and labeled in big mode, so status
+// reads without relying on color alone. The current stage gets a ring.
+function Rail({ p, tasks, onPick, big }: { p: Project; tasks: Task[]; onPick?: (n: number) => void; big?: boolean }) {
+  return <div className={big ? "trail big" : "trail"}>{PHASES.map((ph, i) => {
+    const st = stageStatus(p, i, tasks);
+    return <span key={ph} title={`${ph}: ${st.label}`} onClick={onPick ? () => onPick(i + 1) : undefined}
+      className={`tn ${st.tone}${i + 1 === p.phase ? " cur" : ""}`}>
+      {big && <><b className="tnname">{ph}</b><span className="tnlabel">{st.label}</span></>}
+    </span>;
+  })}</div>;
 }
 const Pills = ({ p }: { p: Project }) => <div className="tpills">{(["irb", "dua", "redcap"] as const).map((k) =>
   <span key={k} className={"tpill " + tone(p[k])}>{k === "redcap" ? "REDCap" : k.toUpperCase()} · {p[k]}</span>)}</div>;
@@ -28,11 +35,11 @@ function TaskCol({ title, kind, t, setT, projects }: { title: string; kind: Task
 }
 
 export interface TrackerHooks { onApplied?: (p: Project, applied: string[]) => void; extra?: (p: Project) => ReactNode }
-export function TrackerPage({ t, setT, studies, hooks = {} }: { t: Tracker; setT: (f: (t: Tracker) => Tracker) => void; studies: string[]; hooks?: TrackerHooks }) {
+export function TrackerPage({ t, setT, studies, studyLabel = (k) => k, hooks = {} }: { t: Tracker; setT: (f: (t: Tracker) => Tracker) => void; studies: string[]; studyLabel?: (k: string) => string; hooks?: TrackerHooks }) {
   const [open, setOpen] = useState<string>(""), [q, setQ] = useState(""), [newName, setNewName] = useState("");
   const create = () => { const name = newName.trim(); if (!name) return; const np = newProject({ name }); setT((x) => ({ ...x, projects: [np, ...x.projects] })); setNewName(""); setOpen(np.id); };
   const p = t.projects.find((x) => x.id === open);
-  if (p) return <ProjectView p={p} t={t} setT={setT} back={() => setOpen("")} studies={studies} hooks={hooks} />;
+  if (p) return <ProjectView p={p} t={t} setT={setT} back={() => setOpen("")} studies={studies} studyLabel={studyLabel} hooks={hooks} />;
   const shown = t.projects.filter((x) => (x.name + x.shortId + x.pi + x.leadCenter).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.updated.localeCompare(a.updated));
   return <><h1>Research Tracker</h1>
     <div className="row"><input placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -41,13 +48,13 @@ export function TrackerPage({ t, setT, studies, hooks = {} }: { t: Tracker; setT
     {!t.projects.length && <div className="card muted">No projects yet. Add one with New project, or import your old tracker in Settings (drag the file in).</div>}
     <div className="bubbles">{shown.map((x) => <div key={x.id} className="bubble" onClick={() => setOpen(x.id)}>
       <div className="btitle">{x.name}</div><div className="muted small">{[x.shortId, x.leadCenter, x.pi].filter(Boolean).join(" · ")}</div>
-      <Rail phase={x.phase} /><div className="small">{PHASES[x.phase - 1]}</div><Pills p={x} />
+      <Rail p={x} tasks={t.tasks} /><div className="small">{PHASES[x.phase - 1]}</div><Pills p={x} />
       {x.log[0] && <div className="muted small clip">Last: {x.log[0].text}</div>}</div>)}</div>
     <div className="tcols"><TaskCol title="Must email" kind="email" t={t} setT={setT} projects={t.projects} /><TaskCol title="Waiting on" kind="waiting" t={t} setT={setT} projects={t.projects} /></div>
   </>;
 }
 
-function ProjectView({ p, t, setT, back, studies, hooks }: { p: Project; t: Tracker; setT: (f: (t: Tracker) => Tracker) => void; back: () => void; studies: string[]; hooks: TrackerHooks }) {
+function ProjectView({ p, t, setT, back, studies, studyLabel, hooks }: { p: Project; t: Tracker; setT: (f: (t: Tracker) => Tracker) => void; back: () => void; studies: string[]; studyLabel: (k: string) => string; hooks: TrackerHooks }) {
   const [text, setText] = useState(""), [parsed, setParsed] = useState<Parsed | null>(null);
   const [pc, setPc] = useState<boolean[]>([]), [pt, setPt] = useState<boolean[]>([]), [pd, setPd] = useState(true);
   const edit = (f: Partial<Project>) => setT((x) => ({ ...x, projects: x.projects.map((y) => y.id === p.id ? { ...y, ...f, updated: new Date().toISOString() } : y) }));
@@ -86,10 +93,10 @@ function ProjectView({ p, t, setT, back, studies, hooks }: { p: Project; t: Trac
         <div className="row"><button className="primary" onClick={apply}>Apply</button><button onClick={() => setParsed(null)}>Cancel</button></div></div>}
     </div>
     <h1>{p.name}</h1>
-    <Rail big phase={p.phase} onPick={(n) => edit({ phase: n })} />
+    <Rail big p={p} tasks={t.tasks} onPick={(n) => edit({ phase: n })} />
     <div className="tgrid card">{F("name", "Name")}{F("shortId", "Study number")}{F("pi", "PI")}{F("leadCenter", "Lead center")}{F("role", "Role")}
       {S("irb", "IRB")}{S("dua", "DUA")}{S("redcap", "REDCap")}
-      <label className="tf">ChartPilot study<select value={p.chartpilotStudy ?? ""} onChange={(e) => edit({ chartpilotStudy: e.target.value || undefined })}><option value="">None</option>{studies.map((s) => <option key={s}>{s}</option>)}</select></label></div>
+      <label className="tf">ChartPilot study<select value={p.chartpilotStudy ?? ""} onChange={(e) => edit({ chartpilotStudy: e.target.value || undefined })}><option value="">None</option>{studies.map((s) => <option key={s} value={s}>{studyLabel(s)}</option>)}</select></label></div>
     <div className="card"><h3>Steps for {PHASES[p.phase - 1]}</h3>
       {steps.map((s) => <label key={s} className="trow"><input type="checkbox" checked={!!p.steps[s]} onChange={(e) => edit({ steps: { ...p.steps, [s]: e.target.checked } })} />{s}</label>)}
       {steps.length > 0 && steps.every((s) => p.steps[s]) && p.phase < 10 && <button className="primary" onClick={() => edit({ phase: p.phase + 1 })}>Move to {PHASES[p.phase]}</button>}</div>

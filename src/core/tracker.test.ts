@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from "vitest";
-import { newProject, parseUpdate, parseDue, applyUpdate, importInto, parseTrackerHtml, emptyTracker, ymd } from "./tracker";
+import { newProject, parseUpdate, parseDue, applyUpdate, importInto, parseTrackerHtml, emptyTracker, stageStatus, studyLabelFor, PHASES, ymd } from "./tracker";
 const today = new Date(2026, 11, 3); // Thu Dec 3 2026, local
 const base = () => newProject({ name: "Synthetic Study A", irb: "Submitted", dua: "Drafting", redcap: "N/A", phase: 3 });
 const fields = (t: string, p = base()) => Object.fromEntries(parseUpdate(t, p, today).changes.map((c) => [c.field, c.to]));
@@ -83,5 +83,69 @@ describe("parse regressions", () => {
   it("parseDue needs a cue for bare numeric dates", () => {
     expect(parseDue("1/10", today)).toBeFalsy();
     expect(parseDue("by 1/10", today)).toBe("2027-01-10");
+  });
+});
+
+describe("IRB revisions status", () => {
+  const irbOf = (t: string) => parseUpdate(t, base(), today).changes.find((c) => c.field === "irb")?.to;
+  it("reads revisions / modifications as Revisions Requested, not Approved", () => {
+    expect(irbOf("IRB came back with modifications required.")).toBe("Revisions Requested");
+    expect(irbOf("IRB requested revisions on the protocol.")).toBe("Revisions Requested");
+  });
+  it("reads a conditional approval with modifications as Revisions Requested, not Approved", () => {
+    expect(irbOf("IRB approved with required modifications.")).toBe("Revisions Requested");
+  });
+  it("still reads a clean approval as Approved", () => {
+    expect(irbOf("IRB approved today.")).toBe("Approved");
+  });
+  it("keeps the project in IRB Review when revisions are requested", () => {
+    const stage = parseUpdate("IRB requested revisions.", newProject({ irb: "Submitted", phase: 3 }), today).changes.find((c) => c.field === "phase");
+    expect(stage).toBeUndefined(); // already phase 3, no forward bump
+  });
+});
+
+const idx = (name: string) => PHASES.indexOf(name);
+describe("stageStatus timeline", () => {
+  it("colors the IRB node from its own status, independent of phase", () => {
+    const p = newProject({ phase: 6, irb: "Revisions Requested" });
+    expect(stageStatus(p, idx("IRB Review"), []).tone).toBe("red");
+  });
+  it("submitted IRB waiting on the board is blue", () => {
+    expect(stageStatus(newProject({ phase: 3, irb: "Submitted" }), idx("IRB Review"), []).tone).toBe("blue");
+  });
+  it("DUA N/A reads as not needed, not done", () => {
+    const info = stageStatus(newProject({ phase: 6, dua: "N/A" }), idx("DUA"), []);
+    expect(info.tone).toBe("idle");
+    expect(info.label).toMatch(/not needed/i);
+  });
+  it("DUA pending signature is blue even past its phase", () => {
+    expect(stageStatus(newProject({ phase: 6, dua: "Pending Signature" }), idx("DUA"), []).tone).toBe("blue");
+  });
+  it("earlier stages are done, later stages idle", () => {
+    const p = newProject({ phase: 6, irb: "Approved" });
+    expect(stageStatus(p, idx("Assignment"), []).tone).toBe("done");
+    expect(stageStatus(p, idx("Analysis"), []).tone).toBe("idle");
+  });
+  it("an open email task on the current stage turns it red (your move)", () => {
+    const p = newProject({ id: "px", phase: 7, irb: "Approved" });
+    const tasks = [{ id: "t1", projectId: "px", who: "Dr. Lee", what: "send analysis plan", date: "2026-12-01", kind: "email" as const }];
+    expect(stageStatus(p, idx("Analysis"), tasks).tone).toBe("red");
+  });
+});
+
+describe("studyLabelFor", () => {
+  it("shows the linked project title for a numeric study key", () => {
+    const projects = [newProject({ name: "Example Study", shortId: "2041", chartpilotStudy: "2041" })];
+    expect(studyLabelFor(projects, "2041")).toBe("Example Study");
+  });
+  it("matches an explicit chartpilotStudy link before the shortId fallback", () => {
+    const projects = [
+      newProject({ name: "Other Study", shortId: "2041" }),
+      newProject({ name: "Example Study", chartpilotStudy: "2041" }),
+    ];
+    expect(studyLabelFor(projects, "2041")).toBe("Example Study");
+  });
+  it("falls back to the key when no project matches", () => {
+    expect(studyLabelFor([], "2041")).toBe("2041");
   });
 });

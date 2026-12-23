@@ -1,5 +1,5 @@
 import { TrackerPage, TrackerImport, TrackerHooks } from "./Tracker";
-import { Tracker, Project, ProjectDoc, emptyTracker, uid, ymd } from "./core/tracker";
+import { Tracker, Project, ProjectDoc, emptyTracker, studyLabelFor, uid, ymd } from "./core/tracker";
 import { loadSealed, saveSealed } from "./core/store";
 import { Intake } from "./Intake";
 import type { IntakeItem } from "./core/intake";
@@ -21,7 +21,6 @@ import { Training, Activity, RegistryPage, Obsidian, RegCfg } from "./Pages";
 import { Route } from "./core/navigate";
 import { Onboarding, Step as OnbStep } from "./Onboarding";
 import { Tour, TourStep } from "./Tour";
-import { Routes } from "./Auto";
 import { RuleSet, empty as emptyRules, propose, record } from "./core/learning";
 
 interface StudyCfg { dict: Dictionary | null; rules: Study; learning?: RuleSet; registry?: RegCfg; routes?: Route[] }
@@ -33,22 +32,22 @@ const cleanAll = (v: Vault): Vault => ({ ...v, studies: Object.fromEntries(Objec
 const migrate = (x: any): Vault => x.studies ? cleanAll({ ...emptyVault(), ...x })
   : { ...emptyVault(), reviews: x.reviews ?? {}, studies: x.dict ? { "My study": { dict: x.dict, rules: cleanRules(x.study, exampleStudy) } } : {}, active: x.dict ? "My study" : "" };
 
-const NAV = ["Projects", "Chart Review", "Training", "Settings"] as const;
+const NAV = ["Projects", "Chart Review", "Settings"] as const;
 type Page = (typeof NAV)[number];
-type ReviewTab = "Reviews" | "REDCap form" | "Registry" | "Autopilot";
+type ReviewTab = "Reviews" | "REDCap form" | "Registry" | "Training" | "Autopilot";
 
 // The first-open walkthrough. Points at real buttons and explains the whole loop in order.
 const TOUR: TourStep[] = [
   { page: "Projects", title: "Welcome to ChartPilot", text: "ChartPilot helps you run your chart abstraction without sending anything to the cloud. Everything stays on this Mac, encrypted. This quick tour shows where each piece lives. Press Next, or Skip any time." },
   { page: "Projects", target: "nav-Projects", title: "Projects: your tracker", text: "Every study and where it stands lives here, from DUA execution to who to email next to data collection. Status and timelines in one list." },
-  { page: "Settings", target: "nav-Settings", title: "Settings: set up once", text: "One-time setup per Mac. Turn on Screen Recording and Accessibility for ChartPilot, and install the Chrome extension from the folder shown in Autopilot. The checklist here walks you through it." },
-  { page: "Chart Review", target: "study-select", title: "Create a study", text: "Collecting data happens in Chart Review. Start by creating a study with this menu at the top. A study holds your REDCap fields, your registry, and the routes you teach." },
+  { page: "Settings", target: "nav-Settings", title: "Settings: set up once", text: "One-time setup per Mac. Turn on Screen Recording for ChartPilot, and install the Chrome extension from the folder shown in Autopilot. The checklist here walks you through it." },
+  { page: "Chart Review", target: "study-select", title: "Create a study", text: "Collecting data happens in Chart Review. Start by creating a study with this menu at the top. A study holds your REDCap fields and your registry." },
   { page: "Chart Review", tab: "REDCap form", target: "tab-REDCap form", title: "Tell it your REDCap fields", text: "Open a REDCap form in Chrome and click the extension's Read this form, or drop the data dictionary into the project. ChartPilot reads the field names, types and labels for you. No typing them by hand." },
   { page: "Chart Review", tab: "Registry", target: "tab-Registry", title: "Load your registry", text: "Point ChartPilot at the xlsx or CSV you already keep patients in. It auto-detects the id, MRN and encounter-date columns and proposes a REDCap field for each column. Check them, then nothing is written until you preview and save." },
   { page: "Chart Review", tab: "Reviews", target: "tab-Reviews", title: "Work one patient at a time", text: "Here ChartPilot reads the chart text and suggests a value for each field. You confirm each one. Fill best matches fills the obvious ones at once, marked unverified for you to check. Nothing reaches REDCap until you review it." },
-  { page: "Training", target: "nav-Training", title: "Teach it to read Epic", text: "Training is where you teach ChartPilot one route through a chart, by pointing at the tabs you click in Epic with Practice capture. Turn on Accessibility here or in Autopilot first. After that it retraces your path and reads the screen for you, and Cmd+Shift+period stops it instantly. This needs a study open." },
-  { page: "Chart Review", tab: "Autopilot", target: "tab-Autopilot", title: "Fill REDCap through the extension", text: "The Autopilot tab holds your Chrome extension pairing code, the extension folder, and Turn on Accessibility. Confirmed values go to the extension, which types them into the REDCap form and re-reads each one. It never clicks Save, you do that yourself." },
-  { page: "Chart Review", title: "That is the whole loop", text: "Fields in, registry in, review per patient, teach a route, then let it read and fill. Each project also has its own checklist that ticks itself as you go. Replay this tour any time with Guide in the sidebar." },
+  { page: "Chart Review", tab: "Training", target: "tab-Training", title: "Practice before real patients", text: "The Training tab lets you rehearse the review loop on practice charts: read the screen, confirm each field, and see how ChartPilot learns where you find things. Needs a study open." },
+  { page: "Chart Review", tab: "Autopilot", target: "tab-Autopilot", title: "Fill REDCap through the extension", text: "The Autopilot tab holds your Chrome extension pairing code and the extension folder. Confirmed values go to the extension, which types them into the REDCap form and re-reads each one. It never clicks Save, you do that yourself." },
+  { page: "Chart Review", title: "That is the whole loop", text: "Fields in, registry in, review per patient, then let the extension fill REDCap. Each project also has its own checklist that ticks itself as you go. Replay this tour any time with Guide in the sidebar." },
 ];
 
 export default function App() {
@@ -110,9 +109,9 @@ export default function App() {
       if (!cur.active) { setToast("Pick a study under Chart Review first, then send the form again."); return; }
       let add; try { add = parsePasted(m.html, "", typeof m.form === "string" && m.form ? m.form : "form"); } catch (e) { setToast(`That REDCap page could not be read: ${(e as Error).message}`); return; }
       setV((x) => { const c = x.studies[x.active]; return c ? { ...x, studies: { ...x.studies, [x.active]: { ...c, dict: mergeForm(c.dict, add) } } } : x; });
-      setToast(`Added ${add.fields.length} field(s) to ${cur.active}.`); return;
+      setToast(`Added ${add.fields.length} field(s) to ${studyLabel(cur.active)}.`); return;
     }
-    if (m.kind === "practice") { setPage("Training"); setToast("Practice run: pick a route under Navigation routes, then use Practice capture to teach it by pointing in Epic."); return; }
+    if (m.kind === "practice") { setPage("Chart Review"); setTab("Training"); setToast("Opened Training. Practice reading charts and confirming each field before you work real patients."); return; }
     if (m.kind === "email" || m.kind === "page") {
       const projects = (cur.tracker ?? emptyTracker()).projects;
       const mail = { id: uid(), subject: String(m.subject ?? m.title ?? ""), from: String(m.from ?? ""), received: String(m.date ?? ""), bodyPreview: "", text: String(m.text ?? "") };
@@ -145,13 +144,13 @@ export default function App() {
   const studyFor = (p: Project) => p.chartpilotStudy || p.shortId || p.name;
   // Studies are stored under a key that may be a number (a project's shortId). Show the project's
   // title instead, without changing the key the data is stored under, so nothing is orphaned.
-  const studyLabel = (key: string) => (v.tracker?.projects ?? []).find((p) => studyFor(p) === key)?.name || key;
+  const studyLabel = (key: string) => studyLabelFor(v.tracker?.projects ?? [], key);
   const linkStudy = (p: Project, n: string) => setT((t) => ({ ...t, projects: t.projects.map((q) => q.id === p.id ? { ...q, chartpilotStudy: n } : q) }));
   const openChartReview = (p: Project, t: ReviewTab = "Reviews") => { const n = studyFor(p); ensureStudy(n); if (!p.chartpilotStudy) linkStudy(p, n); setTab(t); setPage("Chart Review"); };
   // Live onboarding checklist for one project, read straight from saved data.
   const onboardingSteps = (p: Project): OnbStep[] => {
     const st = p.chartpilotStudy ? v.studies[p.chartpilotStudy] : undefined;
-    const reg = st?.registry, routes = st?.routes ?? [];
+    const reg = st?.registry;
     const trained = p.chartpilotStudy ? Object.entries(v.reviews).filter(([k, r]) => k.startsWith(p.chartpilotStudy + "/") && Object.values(r.entries).filter((e) => e.state).length >= 3).length : 0;
     return [
       { label: "IRB approved", done: p.irb === "Approved", hint: "Set it on this card, or type it in an update. You cannot collect data until IRB is approved." },
@@ -159,8 +158,7 @@ export default function App() {
       { label: "Load the REDCap data dictionary", done: !!st?.dict?.fields.length, hint: "Drop the data dictionary (or a REDCap form page) in Files and emails above.", go: { text: "Open chart review", onClick: () => openChartReview(p, "REDCap form") } },
       { label: "Load your registry spreadsheet", done: !!reg?.path, hint: "Point ChartPilot at the xlsx or CSV you keep patients in.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
       { label: "Map registry columns to REDCap fields", done: !!reg && Object.keys(reg.map).length > 0, hint: "ChartPilot proposes matches by header name when you load the file. Open Registry and check each row, these decide what gets written.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
-      { label: "Set the MRN and encounter-date columns", done: !!reg?.mrnCol, hint: "Auto-detected from the headers when you load the file. Open Registry and confirm the right columns are picked. ChartPilot uses them to open the right patient.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
-      { label: "Teach and approve one Epic route", done: routes.some((r) => r.approved), hint: "In Training, use Practice capture to point at each Epic tab, add an open-patient and encounter-by-date step, then approve it.", go: { text: "Open training", onClick: () => { openChartReview(p); setPage("Training"); } } },
+      { label: "Set the MRN and encounter-date columns", done: !!reg?.mrnCol, hint: "Auto-detected from the headers when you load the file. Open Registry and confirm the right columns are picked. ChartPilot shows you the MRN and date to look up for each record.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
       { label: "Train on 10 practice charts", done: trained >= 10, hint: `${trained} of 10 so far. In Review, show ChartPilot where you find each field.`, go: { text: "Open chart review", onClick: () => openChartReview(p, "Reviews") } },
     ];
   };
@@ -219,22 +217,20 @@ export default function App() {
         {toast && <div className="card ok row">{toast}<button className="pill" onClick={() => setToast("")}>ok</button></div>}
         {page === "Projects" && <>
           {!localStorage.getItem("cp.setupDone") && <div className="card row">First time on this Mac? <button className="primary" onClick={() => setPage("Settings")}>Set up</button></div>}
-          <TrackerPage t={v.tracker ?? emptyTracker()} setT={setT} studies={Object.keys(v.studies)} hooks={hooks} /></>}
+          <TrackerPage t={v.tracker ?? emptyTracker()} setT={setT} studies={Object.keys(v.studies)} studyLabel={studyLabel} hooks={hooks} /></>}
         {page === "Chart Review" && <>
           <h1>Chart Review</h1>
-          <div className="row">{(["Reviews", "REDCap form", "Registry", "Autopilot"] as ReviewTab[]).map((t) => <button key={t} data-tour={"tab-" + t} className={t === tab ? "pill on" : "pill"} onClick={() => setTab(t)}>{t}</button>)}</div>
+          <div className="row">{(["Reviews", "REDCap form", "Registry", "Training", "Autopilot"] as ReviewTab[]).map((t) => <button key={t} data-tour={"tab-" + t} className={t === tab ? "pill on" : "pill"} onClick={() => setTab(t)}>{t}</button>)}</div>
           {!v.active ? <div className="card">Pick or create a study at the top, or open a project and click Open chart review. <button className="primary" onClick={newStudy}>New study</button></div> : <>
             {tab === "Reviews" && (r ? <><button className="pill" onClick={() => setV((x) => ({ ...x, current: "" }))}>All reviews</button>
-              <Review key={v.current} dict={dict} study={cfg?.rules ?? exampleStudy} setStudy={(rules) => setCfg((c) => ({ ...c, rules }))} r={r} setR={setR} rules={rules} learn={learn} log={log} routes={cfg?.routes ?? []} registry={cfg?.registry} /></>
+              <Review key={v.current} dict={dict} study={cfg?.rules ?? exampleStudy} setStudy={(rules) => setCfg((c) => ({ ...c, rules }))} r={r} setR={setR} rules={rules} learn={learn} log={log} registry={cfg?.registry} /></>
               : <Reviews v={v} setV={setV} dict={dict} />)}
             {tab === "REDCap form" && <RedcapConfig dict={dict} setDict={(d) => setCfg((c) => ({ ...c, dict: d }))} />}
             {tab === "Registry" && <RegistryPage key={v.active} dict={dict} reviews={studyReviews} cfg={cfg?.registry ?? { path: "", idCol: "", map: {} }} setCfg={(registry) => setCfg((c) => ({ ...c, registry }))} log={log} />}
+            {tab === "Training" && <Training rules={rules} setRules={setRules} reviews={studyReviews} dict={dict} />}
             {tab === "Autopilot" && <><Pairing /><AutopilotPanel study={v.active} r={r ?? null} report={report} /></>}
           </>}
         </>}
-        {page === "Training" && (cfg ? <><Training rules={rules} setRules={setRules} reviews={studyReviews} dict={dict} />
-          <Routes routes={cfg.routes ?? []} setRoutes={(routes) => setCfg((c) => ({ ...c, routes }))} /></>
-          : <><h1>Training</h1><div className="card">Open a project's chart review first.</div></>)}
         {page === "Settings" && <>
           <Settings />
           <Setup done={() => { localStorage.setItem("cp.setupDone", "1"); setToast("Setup saved."); setPage("Projects"); }} />
@@ -251,10 +247,9 @@ export default function App() {
 }
 
 const STEPS = [
-  ["Move the app", "Drag ChartPilot into your Applications folder and open it from there, not from the disk image or Downloads. If macOS blocks it, open System Settings > Privacy & Security, scroll down, and click Open Anyway. Because the app is not signed by an Apple developer account, also open Terminal once and run: xattr -dr com.apple.quarantine /Applications/ChartPilot.app . This is what lets it appear in the Accessibility list later."],
-  ["Screen Recording", "System Settings > Privacy & Security > Screen & System Audio Recording. Turn on ChartPilot. Lets ChartPilot read the Epic/Citrix window with on-device text recognition. Restart ChartPilot after turning it on."],
-  ["Accessibility", "In Chart Review > Autopilot click Turn on Accessibility. macOS shows a dialog and adds ChartPilot to System Settings > Privacy & Security > Accessibility; turn it on there and restart ChartPilot. If ChartPilot does not appear in that list, it is the quarantine from the step above: move it to Applications and run the xattr command, then try again. The Autopilot tab has the exact command and a Copy button under \"Not showing up\". Needed only for Auto-find, which clicks tabs you taught it in Epic. Turn it off any time to block all automated clicks."],
-  ["After every ChartPilot update", "macOS may forget the two permissions above after an update. If screen reading finds no text or Auto-find says Accessibility is off: in both lists, select ChartPilot, click minus, add it again, then restart ChartPilot."],
+  ["Move the app", "Drag ChartPilot into your Applications folder and open it from there, not from the disk image or Downloads. If macOS blocks it, open System Settings > Privacy & Security, scroll down, and click Open Anyway. Because the app is not signed by an Apple developer account, also open Terminal once and run: xattr -dr com.apple.quarantine /Applications/ChartPilot.app . This clears the quarantine so the app opens and screen reading works."],
+  ["Screen Recording", "System Settings > Privacy & Security > Screen & System Audio Recording. Turn on ChartPilot. This is the one permission ChartPilot needs: it lets ChartPilot read the Epic/Citrix window with on-device text recognition. Restart ChartPilot after turning it on."],
+  ["After every ChartPilot update", "macOS may forget Screen Recording after an update, because each build is signed fresh. If screen reading finds no text, open Screen & System Audio Recording, select ChartPilot, click minus, add it again, then restart ChartPilot."],
   ["Run Citrix in a window", "Keep the Citrix/Epic window on your main display, not in full screen, with ChartPilot beside it or on another display."],
   ["Check your institution's rules", "Confirm screen capture and input automation are allowed on this computer and in your Citrix session. ChartPilot will not try to get around blocks."],
   ["Create your study", "Use the Study menu at the top and pick + New study. Name it whatever you call the study, for example its short acronym."],

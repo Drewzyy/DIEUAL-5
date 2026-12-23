@@ -13,7 +13,7 @@ export default function UpdateButton() {
       const u = await check();
       if (!u) { setMsg(`You are on the latest version (${__APP_VERSION__}).`); return; }
       const { ask } = await import("@tauri-apps/plugin-dialog");
-      const ok = await ask(`Version ${u.version} is available.\n\n${u.body ?? ""}\n\nDownload, install and restart now? Your saved work is kept. After updating, macOS may need Screen Recording and Accessibility turned on again for ChartPilot.`, { title: "Update ChartPilot", kind: "info" });
+      const ok = await ask(`Version ${u.version} is available.\n\n${u.body ?? ""}\n\nDownload, install and restart now? Your saved work is kept. After updating, macOS may need Screen Recording turned on again for ChartPilot.`, { title: "Update ChartPilot", kind: "info" });
       if (!ok) { setMsg(""); return; }
       setMsg("Downloading and installing...");
       await u.downloadAndInstall(); // signature is verified before install

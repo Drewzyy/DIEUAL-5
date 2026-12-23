@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { findCandidates, parseOcrOutput, Candidate } from "./core/extract";
 import { RuleSet, ranked } from "./core/learning";
-import { Route } from "./core/navigate";
 import { parseRegistry, patientVars } from "./core/registry";
 import type { RegCfg } from "./Pages";
-import { readScreen, runWithOverlay } from "./Auto";
+import { readScreen } from "./Auto";
 import { Dictionary, RedcapField } from "./core/redcap";
 import { visibility } from "./core/branching";
 import { validateValue } from "./core/validate";
@@ -30,8 +29,8 @@ async function capture(mode: "region" | "screen", onlyIfChanged: boolean): Promi
   return invoke<string>("capture_text", { mode, onlyIfChanged });
 }
 
-export default function Review({ dict, study, setStudy, r, setR, rules, learn, log, routes, registry }: { dict: Dictionary | null; study: Study; setStudy: (s: Study) => void; r: ReviewState; setR: (f: (r: ReviewState) => ReviewState) => void;
-  rules: RuleSet; learn: (variable: string, location: string, term: string) => void; log: (what: string) => void; routes: Route[]; registry?: RegCfg }) {
+export default function Review({ dict, study, setStudy, r, setR, rules, learn, log, registry }: { dict: Dictionary | null; study: Study; setStudy: (s: Study) => void; r: ReviewState; setR: (f: (r: ReviewState) => ReviewState) => void;
+  rules: RuleSet; learn: (variable: string, location: string, term: string) => void; log: (what: string) => void; registry?: RegCfg }) {
   const e = r.entries, form = r.form;
   const setForm = (form: string) => setR((x) => ({ ...x, form }));
   const [sel, setSel] = useState("");
@@ -65,8 +64,7 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
   const [tab, setTab] = useState<"fields" | "transfusion" | "report">("fields");
   const [copied, setCopied] = useState(""), [ruleErr, setRuleErr] = useState("");
   const lines = useMemo(() => chart.split(/\r?\n/).filter((l) => l.trim()), [chart]);
-  const [route, setRoute] = useState(""), [running, setRunning] = useState(false), [runLog, setRunLog] = useState<string[]>([]);
-  const [mrn, setMrn] = useState(""), [encDate, setEncDate] = useState(""); // filled per patient; never saved, only used to open the chart
+  const [mrn, setMrn] = useState(""), [encDate, setEncDate] = useState(""); // looked up from the registry for this record, shown as a reference; never saved
   const [fromReg, setFromReg] = useState(false);
   // Prefill MRN and encounter date from the registry row for this record, so the right patient is guaranteed and you don't retype.
   useEffect(() => {
@@ -112,19 +110,6 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
   };
   const candFor = (f: RedcapField) => findCandidates(lines, f, { variable: f.variable, primary: [], secondary: [], terms: termsFor(f), exclude: study.fields.find((s) => s.variable === f.variable)?.exclude }, f.variable === sel ? extra.split(",").map((t) => t.trim()) : []);
   const cands = selField ? candFor(selField) : [];
-  const okRoutes = routes.filter((x) => x.approved);
-  const suggestedRoute = okRoutes.find((x) => learned.some((l) => l.location.toLowerCase() === x.name.toLowerCase()))?.name ?? "";
-  const needsPatient = (rt: Route) => rt.steps.some((s) => s.rebanner || s.kind === "row");
-  const autoFind = async () => {
-    const rt = okRoutes.find((x) => x.name === (route || suggestedRoute)); if (!rt) return;
-    if (rt.steps.some((s) => s.rebanner) && !mrn.trim()) { setScanMsg("This route opens a patient. Enter the MRN first."); return; }
-    if (rt.steps.some((s) => s.kind === "row") && !encDate.trim()) { setScanMsg("This route opens an encounter by date. Enter the encounter date first."); return; }
-    setRunning(true); setWatch(false); setRunLog([]); log(`Auto-find ran route ${rt.name}`);
-    const res = await runWithOverlay(rt, (st) => setScanMsg(st), { mrn: mrn.trim(), encounter_date: encDate.trim() });
-    setRunning(false); setRunLog(res.log);
-    if (res.pages.length) { setChart(res.pages.map((p) => p.join("\n")).join("\n")); setWhere(rt.name); setScanMsg(`Read ${res.pages.length} page(s) from ${rt.name}. Check the suggestions.`); }
-    else setScanMsg(res.error ? `Stopped: ${res.error}. Nothing was entered. Fix the screen and run again when ready.` : "");
-  };
   // One place that turns an on-screen candidate into an entry, so single-click and bulk stay in step.
   const entryFrom = (f: RedcapField, c: Candidate, forceReview: boolean): Partial<Entry> => {
     const chk = validateValue(f, c.value);
@@ -205,21 +190,16 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
               : <button className="stop" onClick={() => setWatch(false)}>STOP (Esc)</button>}
             {chart && <button className="pill" onClick={() => setChart("")}>Clear</button>}
           </div>
-          {okRoutes.length > 0 && <div className="row" style={{ margin: "0 0 8px" }}>
-            <select value={route || suggestedRoute} onChange={(ev) => setRoute(ev.target.value)}><option value="">Pick a route</option>{okRoutes.map((x) => <option key={x.name}>{x.name}</option>)}</select>
-            <button className="primary" disabled={running || !(route || suggestedRoute)} onClick={autoFind}>{running ? "Working" : "Auto-find in Epic"}</button>
-          </div>}
-          {okRoutes.some(needsPatient) && (route || suggestedRoute) && needsPatient(okRoutes.find((x) => x.name === (route || suggestedRoute))!) && <div className="row" style={{ margin: "0 0 8px" }}>
-            <input style={{ width: 130 }} placeholder="patient MRN" value={mrn} onChange={(ev) => { setMrn(ev.target.value); setFromReg(false); }} />
-            <input style={{ width: 130 }} placeholder="encounter date" value={encDate} onChange={(ev) => { setEncDate(ev.target.value); setFromReg(false); }} />
-            <span className="muted small">{fromReg ? "From your registry for this record. Used only to open the chart, not saved." : "Used only to open the chart. Not saved."}</span>
+          {fromReg && (mrn || encDate) && <div className="row" style={{ margin: "0 0 8px" }}>
+            {mrn && <span className="small">MRN <b className="mono">{mrn}</b></span>}
+            {encDate && <span className="small">Encounter <b className="mono">{encDate}</b></span>}
+            <span className="muted small">From your registry for this record. Look this patient up in Epic yourself. Not saved.</span>
           </div>}
           {lines.length > 0 && <div className="row" style={{ margin: "0 0 8px" }}>
             <button onClick={fillBest}>Fill best matches</button>
             <span className="muted small">Puts the top on-screen match into every empty field at once. Marked unverified. Check each, nothing is saved.</span>
           </div>}
           {scanMsg && <p className="muted small">{scanMsg}</p>}
-          {runLog.length > 0 && <details className="small"><summary className="muted">What it did</summary>{runLog.map((l, i) => <div key={i}>{l}</div>)}</details>}
           <p className="muted small">Text stays in memory only. You can also paste text below.</p>
           <textarea value={chart} onChange={(ev) => setChart(ev.target.value)} rows={6} />
         </div>

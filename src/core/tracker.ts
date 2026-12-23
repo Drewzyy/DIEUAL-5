@@ -1,7 +1,7 @@
 // Research project tracker: data model, keyword update engine, import. Local only, no AI service.
 export const PHASES = ["Assignment", "Presubmission", "IRB Review", "Compliance", "DUA", "Data Collection", "Analysis", "Abstract", "Manuscript", "Presentation"];
 export const STATUS = {
-  irb: ["Not Started", "Presubmission", "Submitted", "Approved"],
+  irb: ["Not Started", "Presubmission", "Submitted", "Revisions Requested", "Approved"],
   dua: ["N/A", "Not Started", "Drafting", "Sent to Lead Center", "Pending Signature", "Executed"],
   redcap: ["N/A", "Not Started", "Pending", "Access Granted", "Data Entry", "Complete"],
 } as const;
@@ -30,6 +30,45 @@ export interface Tracker { projects: Project[]; tasks: Task[] }
 export const emptyTracker = (): Tracker => ({ projects: [], tasks: [] });
 export const uid = () => "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 export const newProject = (p: Partial<Project> = {}): Project => ({ id: uid(), name: "", shortId: "", leadCenter: "", pi: "", role: "Contributing", phase: 1, irb: "Not Started", dua: "N/A", redcap: "N/A", notes: "", updated: new Date().toISOString(), steps: {}, log: [], ...p });
+
+// ---------- timeline status ----------
+// A stage's color + text for the dashboard rail. IRB and DUA read their own status regardless of
+// phase, because they run in parallel; the rest go by phase. Precedence for the live stage is
+// red (your move) > blue (waiting on someone else) > amber (in progress).
+export type StageTone = "done" | "red" | "blue" | "amber" | "idle";
+export interface StageInfo { tone: StageTone; label: string }
+export function stageStatus(p: Project, stageIndex: number, tasks: Task[] = []): StageInfo {
+  const stage = PHASES[stageIndex], n = stageIndex + 1;
+  const waiting = tasks.some((k) => k.kind === "waiting" && k.projectId === p.id);
+  const owes = tasks.some((k) => k.kind === "email" && k.projectId === p.id);
+  const byPhase = (): StageInfo =>
+    n < p.phase ? { tone: "done", label: "Done" }
+      : n === p.phase ? (owes ? { tone: "red", label: "Needs your response" } : waiting ? { tone: "blue", label: "Waiting on someone" } : { tone: "amber", label: "In progress" })
+        : { tone: "idle", label: "Not started" };
+  if (stage === "IRB Review") {
+    if (p.irb === "Approved") return { tone: "done", label: "Approved" };
+    if (p.irb === "Revisions Requested") return { tone: "red", label: "Revisions requested" };
+    if (p.irb === "Submitted") return { tone: "blue", label: "Submitted, awaiting IRB" };
+    if (p.irb === "Presubmission") return { tone: "amber", label: "Presubmission" };
+    return byPhase();
+  }
+  if (stage === "DUA") {
+    if (p.dua === "N/A") return { tone: "idle", label: "Not needed" };
+    if (p.dua === "Executed") return { tone: "done", label: "Executed" };
+    if (p.dua === "Pending Signature" || p.dua === "Sent to Lead Center") return { tone: "blue", label: p.dua };
+    if (p.dua === "Drafting") return { tone: "amber", label: "Drafting" };
+    return byPhase();
+  }
+  return byPhase();
+}
+
+/** Display name for a study key (which may be a numeric shortId): the linked project's title,
+ * else the key unchanged. Does not change the key the study is stored under. */
+export function studyLabelFor(projects: Project[], key: string): string {
+  return projects.find((p) => p.chartpilotStudy === key)?.name
+    || projects.find((p) => (p.chartpilotStudy || p.shortId || p.name) === key)?.name
+    || key;
+}
 
 // ---------- dates (local, never new Date("YYYY-MM-DD")) ----------
 const p2 = (n: number) => String(n).padStart(2, "0");
@@ -84,7 +123,8 @@ export function parseUpdate(text: string, p: Project, today = new Date()): Parse
     if (m && !/\b(not|haven'?t|didn'?t)\b/i.test(l)) { doneTasks.push(name(m[1]).toLowerCase()); understood.push(`Done with ${name(m[1])}`); }
     // statuses (blocked by negation / future tense)
     if (/\birb\b/.test(l)) {
-      if (/\bapprov/.test(l) && !neg) set("irb", "Approved", "IRB approved");
+      if (/revision|modif|clarif|changes requested|requested changes|more info|additional info|deferred|tabled|stipulat|contingen/.test(l) && !neg) set("irb", "Revisions Requested", "IRB revisions requested");
+      else if (/\bapprov/.test(l) && !neg) set("irb", "Approved", "IRB approved");
       else if (/\bsubmit/.test(l) && !/\b(not|haven'?t|didn'?t|need|will|going)\b/.test(l)) set("irb", "Submitted", "IRB submitted");
       else if (/pre-?submission|drafting (the )?irb|working on (the )?irb/.test(l)) set("irb", "Presubmission", "IRB in presubmission");
     }
@@ -120,7 +160,7 @@ export function parseUpdate(text: string, p: Project, today = new Date()): Parse
   // status implies phase (forward only)
   const fin = (f: "irb" | "dua" | "redcap") => changes.find((c) => c.field === f)?.to ?? p[f];
   if (fin("irb") === "Approved") bump(4, "IRB approved, so past IRB review");
-  else if (fin("irb") === "Submitted") bump(3, "IRB under review");
+  else if (fin("irb") === "Submitted" || fin("irb") === "Revisions Requested") bump(3, "IRB under review");
   if (fin("dua") === "Executed" || ["Access Granted", "Data Entry"].includes(fin("redcap"))) bump(6, "Ready for data collection");
   if (fin("redcap") === "Complete") bump(7, "Data entry complete, analysis next");
   if (phase !== p.phase) changes.push({ field: "phase", label: "Stage", from: PHASES[p.phase - 1], to: PHASES[phase - 1], value: phase, backward: false });
