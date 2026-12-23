@@ -28,7 +28,15 @@ const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d 
 const STUDIES = [{ key: "c", name: "COBTT", total: 200, due: dayAt(2026, 12, 31) }, { key: "p", name: "PEG", total: 70, due: dayAt(2027, 1, 5) }];
 const OFF = [dayAt(2026, 12, 24), dayAt(2026, 12, 25)];   // family holidays
 const MCAT = dayAt(2027, 3, 12);
-const TASKS = [["wake", "Up, no snooze, light", "8:00"], ["food", "Protein breakfast", "8:15"], ["anki", "Anki due cards", "8:45"], ["fl2", "Finish FL2 review", "9:30"], ["uworld", "30 Qs in two 15s", "9:30"], ["cars", "10 CARS and review", "12:00"], ["charts", "Chart target", "1:15"], ["gym", "Gym", "5:15"], ["sleep", "In bed by 11:30", "11:30"]];
+// [id, name, start as shown, start in minutes after midnight]
+const TASKS = [["wake", "Up, no snooze, light", "8:00", 480], ["food", "Protein breakfast", "8:15", 495], ["anki", "Anki due cards", "8:45", 525], ["fl2", "Finish FL2 review", "9:30", 570], ["uworld", "30 Qs in two 15s", "9:30", 570], ["cars", "10 CARS and review", "12:00", 720], ["charts", "Chart target", "1:15", 795], ["gym", "Gym", "5:15", 1035], ["sleep", "In bed by 11:30", "11:30", 1410]];
+const clock = min => { const h = Math.floor(min / 60), m = min % 60; return (h % 12 || 12) + ":" + String(m).padStart(2, "0"); };
+const minuteOf = ctx => { const d = new Date(ctx.now); return d.getHours() * 60 + d.getMinutes(); };
+// When the task should end: the next later start in the plan.
+const endOf = x => TASKS.find(y => y[3] > x[3])?.[3] ?? 1440;
+const dueNow = ctx => { const n = minuteOf(ctx), list = tasksFor(ctx); return [...list].reverse().find(x => x[3] <= n) ?? list[0]; };
+// "on" (in its time), "early", or "late" (its time is over: move on)
+const statusOf = (ctx, x) => { const n = minuteOf(ctx); return n < x[3] ? "early" : n < endOf(x) ? "on" : "late"; };
 
 const P = (light, dark) => ({ light, dark }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const S = system({ ground: P("#DCC3A1", "#1E1F22"), well: P("#CDAF88", "#2C2D31"), ink: P("#2B1C0E", "#F2EEE8"), gray: P("#2B1C0EBF", "#F2EEE8B8"), accent: P("#6B3A10", "#D9B48A"), muted: P("#2B1C0EB8", "#F2EEE89E") });
@@ -44,6 +52,8 @@ function mood(ctx) {
   const d = today(ctx), tasks = tasksOn(d), done = (ctx.state.log[d] ?? { t: [] }).t.filter(id => tasks.some(x => x[0] === id)).length, hour = new Date(ctx.now).getHours();
   if (done === tasks.length) return ["smiley", "Happy, all done"];
   if (done / tasks.length >= 0.5) return ["smiley", "Happy, on track"];
+  const cur = tasks.find(x => !(ctx.state.log[d] ?? { t: [] }).t.includes(x[0]));
+  if (cur && statusOf(ctx, cur) === "late") return ["smiley-sad", "Sad, behind schedule"];
   if (done > 0 || hour < 12) return ["smiley-meh", "Waiting on you"];
   return ["smiley-sad", "Sad, nothing done yet"];
 }
@@ -89,14 +99,18 @@ const undoRound = ctx => round("arrow-bend-up-left", "Undo", "undo", {}, { hidde
 // The block at the top: what to do right now, and its buttons.
 function now(ctx, m, small) {
   const [cur, rest] = plan(ctx), charts = cur?.[0] === "charts" && !!m;
+  const st = cur ? statusOf(ctx, cur) : "", should = dueNow(ctx);
+  const label = !cur ? "Today" : st === "late" ? (small ? "Move on" : "Time's up, move on") : st === "early" ? "Ahead, keep going" : "Until " + clock(endOf(cur));
+  const lab = s2 => t(s2, 15, st === "late" ? "semibold" : "regular", { color: st === "late" ? S.accent : S.gray, minScale: 0.8 });
   const head = !cur ? hero("Today", "All done", small ? 28 : 34, { height: small ? 34 : 41 })
-    : charts ? hero(small ? m.name + " charts" : "Now: " + m.name + " charts", small ? m.left + " left" : count(m.left, "chart") + " left", small ? 28 : 34, { minScale: 0.8, height: small ? 34 : 41 })
-    : small ? VStack({ align: "leading", spacing: 6 }, second("Now, " + cur[2], 15), t(nameOf(cur, m), 15, "bold", { lineLimit: 2, accentable: true }))
-    : hero("Now, " + cur[2], nameOf(cur, m), 28, { minScale: 0.7, height: 41 });
-  const sub = small ? (charts ? m.pace + " a day" : count(rest.length, "task") + " after") : charts ? m.pace + " a day, " + count(m.work, "day") + " left" : rest[0] ? "Next: " + nameOf(rest[0], m) : cur ? "Last task today" : "MCAT in " + count(mcatDays(ctx), "day");
+    : charts ? VStack({ align: "leading", spacing: 2 }, lab(small ? m.name + ", " + (st === "late" ? "move on" : st === "early" ? "ahead" : label.toLowerCase()) : m.name + ", " + label.toLowerCase()), t(small ? m.left + " left" : count(m.left, "chart") + " left", small ? 28 : 34, "bold", { minScale: 0.8, height: small ? 34 : 41, accentable: true, contentTransition: "numericText" }))
+    : small ? VStack({ align: "leading", spacing: 6 }, lab(label), t(nameOf(cur, m), 15, "bold", { lineLimit: 2, accentable: true }))
+    : VStack({ align: "leading", spacing: 2 }, lab(label), t(nameOf(cur, m), 28, "bold", { minScale: 0.7, height: 41, accentable: true }));
+  const behind = cur && st === "late" && should && should[0] !== cur[0];
+  const sub = small ? (charts ? m.pace + " a day" : count(rest.length, "task") + " after") : behind ? "Due now: " + nameOf(should, m) : charts ? m.pace + " a day, " + count(m.work, "day") + " left" : rest[0] ? "Next: " + nameOf(rest[0], m) : cur ? "Last task today" : "MCAT in " + count(mcatDays(ctx), "day");
   const buttons = h => { return HStack({ spacing: 8 }, charts ? main(small ? "Add 1" : "Add 1 chart", "add", { n: 1 }, { icon: small ? undefined : "plus", height: h, maxWidth: "infinity" })
       : main("Done", "toggle", { id: cur?.[0] ?? "none" }, { icon: small ? undefined : "check", height: h, maxWidth: "infinity", hidden: !cur }),
-    small ? null : quiet("Done", "toggle", { id: "charts", slot: 2 }, { height: h, width: 76, hidden: !charts }), undoRound(ctx)); };
+    small ? null : quiet("Done", "finishCharts", {}, { height: h, width: 76, hidden: !charts }), undoRound(ctx)); };
   const tasks = tasksFor(ctx), frac = charts ? m.frac : (tasks.length - rest.length - (cur ? 1 : 0)) / tasks.length;
   return { head, sub, buttons, frac, rest };
 }
@@ -110,24 +124,27 @@ function row(ctx, [id, name, meta], h, m) {
 }
 function checklist(ctx, m, listH) {
   const [cur, rest] = plan(ctx), n = Math.max(1, Math.min(Math.max(rest.length, 1), Math.floor((listH - 40) / 40))), h = (listH - 40) / n;
-  if (!rest.length) return VStack({ ...FULL, align: "leading", spacing: 0 }, t(cur ? "Nothing after this" : "Day complete", 17, "semibold", { height: 40, frameAlign: "topLeading", ...LEFT }), Spacer({ minLength: 0 }));
+  if (!rest.length) return VStack({ maxWidth: "infinity", height: listH, align: "leading", spacing: 0 }, t(cur ? "Nothing after this" : "Day complete", 17, "semibold", { height: 40, frameAlign: "topLeading", ...LEFT }), Spacer({ minLength: 0 }));
   return List({ id: "today", spacing: 0 }, Header({ height: 40 }, t(count(rest.length, "task") + " after this", 17, "semibold", { minScale: 0.8, frameAlign: "topLeading", maxWidth: "infinity" })), rest.map(x => row(ctx, x, h, m)));
 }
 function top(ctx, m, w) {
   const [face, how] = mood(ctx), n = streakOf(ctx), x = now(ctx, m);
   return VStack({ align: "leading", spacing: 12, width: w },
-    HStack({ align: "top", spacing: 8 }, x.head, Spacer({ minLength: 0 }), Icon(face, { font: 44, style: "duotone", color: S.ink, fill: face === "smiley-sad" ? P("#9AA3AD", "#6B7480") : P("#FFD43B", "#E8B500"), label: how, frameAlign: "topTrailing" })),
-    HStack({ spacing: 8 }, second(x.sub, 15, LEFT), t(n ? count(n, "day") + " streak" : "No streak yet", 15, "semibold", { fixedSize: true })),
+    HStack({ align: "top", spacing: 8, height: 61 }, x.head, Spacer({ minLength: 0 }), Icon(face, { font: 44, style: "duotone", color: S.ink, fill: face === "smiley-sad" ? P("#9AA3AD", "#6B7480") : P("#FFD43B", "#E8B500"), label: how, frameAlign: "topTrailing" })),
+    HStack({ spacing: 8, height: 18 }, second(x.sub, 15, { ...LEFT, minScale: 0.75 }), t(n ? count(n, "day") + " streak" : "No streak yet", 15, "semibold", { fixedSize: true })),
     bar(x.frac, w), x.buttons(40));
 }
 
 widget = {
   layout: 2,
-  initialState: { log: {} }, refreshMinutes: 720,
-  timeline(ctx) { const noons = Array.from({ length: 3 }, (_, i) => { const d = new Date(ctx.now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12).getTime() + 1000, state: {} }; }).filter(e => e.at > ctx.now); return [...midnights(ctx.now), ...noons].sort((a, b) => a.at - b.at); },
+  initialState: { log: {} }, refreshMinutes: 360,
+  timeline(ctx) { const d0 = new Date(ctx.now), starts = [];
+    for (let i = 0; i < 2; i++) for (const min of [...new Set(TASKS.map(x => x[3]).concat(720))]) { const at = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i, Math.floor(min / 60), min % 60).getTime() + 1000; if (at > ctx.now) starts.push({ at, state: {} }); }
+    return [...midnights(ctx.now), ...starts].sort((a, b) => a.at - b.at).filter((e, i, a) => !i || e.at !== a[i - 1].at); },
   actions: {
     add(ctx, a) { add(ctx, a?.n ?? 1); },
     undo(ctx) { undoIt(ctx); },
+    finishCharts(ctx) { widget.actions.toggle(ctx, { id: "charts" }); },
     toggle(ctx, a) { if (!a?.id || a.id === "none") return; const d = today(ctx), e = { t: [], ...dayLog(ctx, d) }; e.t = e.t.includes(a.id) ? e.t.filter(x => x !== a.id) : [...e.t, a.id]; ctx.state.log = { ...ctx.state.log, [d]: e }; },
   },
   render(ctx) {
@@ -143,6 +160,7 @@ widget = {
     if (f === "large") return VStack(root, head, Spacer({ minLength: 16, maxHeight: 16 }), checklist(ctx, m, ctx.height - 40 - 165 - 16));
     return VStack(root, head, Spacer({ minLength: 16, maxHeight: 16 }), checklist(ctx, m, ctx.height - 40 - 165 - 32 - 138), Spacer({ minLength: 16, maxHeight: 16 }), deadlines(ctx, w));
   },
+  leftOut: { small: ["finishCharts"] },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
     circular: ctx => { const m = mission(ctx); return m ? Gauge({ value: m.total - m.left, max: m.total, valueLabel: String(m.left), label: m.name, style: "circularCapacity" }) : VStack({ spacing: 0 }, Text("MCAT", { font: 13 }), Text(String(mcatDays(ctx)), { font: 17, weight: "bold", lineLimit: 1, minScale: 0.6 })); },
