@@ -3,7 +3,10 @@ import { ConfirmButton } from "./ui";
 import { saveTextFile } from "./core/files";
 import { PHASES, STATUS, STEPS, Tracker, Project, Task, Parsed, newProject, parseUpdate, applyUpdate, importInto, stageStatus, daysBetween, ymd, uid } from "./core/tracker";
 
-const tone = (v: string) => /Approved|Executed|Complete|Access Granted|Data Entry/.test(v) ? "ok" : /N\/A|Not Started/.test(v) ? "" : "wait";
+const tone = (v: string) => /Approved|Executed|Complete|Access Granted|Data Entry/.test(v) ? "ok"
+  : /Revisions Requested/.test(v) ? "red"
+  : /Submitted|Pending Signature|Sent to Lead Center/.test(v) ? "blue"
+  : /N\/A|Not Started/.test(v) ? "" : "wait";
 // Connected stepper. Each stage is colored by stageStatus and labeled in big mode, so status
 // reads without relying on color alone. The current stage gets a ring.
 function Rail({ p, tasks, onPick, big }: { p: Project; tasks: Task[]; onPick?: (n: number) => void; big?: boolean }) {
@@ -48,7 +51,7 @@ export function TrackerPage({ t, setT, studies, studyLabel = (k) => k, hooks = {
     {!t.projects.length && <div className="card muted">No projects yet. Add one with New project, or import your old tracker in Settings (drag the file in).</div>}
     <div className="bubbles">{shown.map((x) => <div key={x.id} className="bubble" onClick={() => setOpen(x.id)}>
       <div className="btitle">{x.name}</div><div className="muted small">{[x.shortId, x.leadCenter, x.pi].filter(Boolean).join(" · ")}</div>
-      <Rail p={x} tasks={t.tasks} /><div className="small">{PHASES[x.phase - 1]}</div><Pills p={x} />
+      <Rail p={x} tasks={t.tasks} /><div className="small">{PHASES[x.phase - 1]}: {stageStatus(x, x.phase - 1, t.tasks).label}</div><Pills p={x} />
       {x.log[0] && <div className="muted small clip">Last: {x.log[0].text}</div>}</div>)}</div>
     <div className="tcols"><TaskCol title="Must email" kind="email" t={t} setT={setT} projects={t.projects} /><TaskCol title="Waiting on" kind="waiting" t={t} setT={setT} projects={t.projects} /></div>
   </>;

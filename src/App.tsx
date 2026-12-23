@@ -158,7 +158,7 @@ export default function App() {
       { label: "Load the REDCap data dictionary", done: !!st?.dict?.fields.length, hint: "Drop the data dictionary (or a REDCap form page) in Files and emails above.", go: { text: "Open chart review", onClick: () => openChartReview(p, "REDCap form") } },
       { label: "Load your registry spreadsheet", done: !!reg?.path, hint: "Point ChartPilot at the xlsx or CSV you keep patients in.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
       { label: "Map registry columns to REDCap fields", done: !!reg && Object.keys(reg.map).length > 0, hint: "ChartPilot proposes matches by header name when you load the file. Open Registry and check each row, these decide what gets written.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
-      { label: "Set the MRN and encounter-date columns", done: !!reg?.mrnCol, hint: "Auto-detected from the headers when you load the file. Open Registry and confirm the right columns are picked. ChartPilot shows you the MRN and date to look up for each record.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
+      { label: "Set the MRN and encounter-date columns", done: !!reg?.mrnCol, hint: "Auto-detected from the headers when you load the file. Open Registry and confirm the right columns are picked. ChartPilot uses them to match the registry row for each record.", go: { text: "Open registry", onClick: () => openChartReview(p, "Registry") } },
       { label: "Train on 10 practice charts", done: trained >= 10, hint: `${trained} of 10 so far. In Review, show ChartPilot where you find each field.`, go: { text: "Open chart review", onClick: () => openChartReview(p, "Reviews") } },
     ];
   };

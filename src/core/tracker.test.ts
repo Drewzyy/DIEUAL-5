@@ -87,16 +87,29 @@ describe("parse regressions", () => {
 });
 
 describe("IRB revisions status", () => {
-  const irbOf = (t: string) => parseUpdate(t, base(), today).changes.find((c) => c.field === "irb")?.to;
+  const irbOf = (t: string, p = base()) => parseUpdate(t, p, today).changes.find((c) => c.field === "irb")?.to;
   it("reads revisions / modifications as Revisions Requested, not Approved", () => {
     expect(irbOf("IRB came back with modifications required.")).toBe("Revisions Requested");
     expect(irbOf("IRB requested revisions on the protocol.")).toBe("Revisions Requested");
   });
-  it("reads a conditional approval with modifications as Revisions Requested, not Approved", () => {
+  it("reads conditional approval (pending/with modifications) as Revisions Requested", () => {
+    expect(irbOf("IRB approved pending modifications.")).toBe("Revisions Requested");
     expect(irbOf("IRB approved with required modifications.")).toBe("Revisions Requested");
+  });
+  it("reads 'approved our modifications' as a clean Approval", () => {
+    expect(irbOf("IRB approved our modifications.")).toBe("Approved");
   });
   it("still reads a clean approval as Approved", () => {
     expect(irbOf("IRB approved today.")).toBe("Approved");
+  });
+  it("does not set a status when the IRB asked for no revisions", () => {
+    expect(irbOf("No revisions requested by the IRB.")).toBeUndefined();
+  });
+  it("a resubmission moves a revisions project back to Submitted, not backward", () => {
+    const p = newProject({ irb: "Revisions Requested", phase: 3 });
+    const c = parseUpdate("Submitted the revisions to the IRB.", p, today).changes.find((x) => x.field === "irb");
+    expect(c?.to).toBe("Submitted");
+    expect(c?.backward).toBe(false);
   });
   it("keeps the project in IRB Review when revisions are requested", () => {
     const stage = parseUpdate("IRB requested revisions.", newProject({ irb: "Submitted", phase: 3 }), today).changes.find((c) => c.field === "phase");
@@ -125,6 +138,16 @@ describe("stageStatus timeline", () => {
     const p = newProject({ phase: 6, irb: "Approved" });
     expect(stageStatus(p, idx("Assignment"), []).tone).toBe("done");
     expect(stageStatus(p, idx("Analysis"), []).tone).toBe("idle");
+  });
+  it("a not-started IRB or DUA never shows green from phase alone", () => {
+    const p = newProject({ phase: 6, irb: "Not Started", dua: "Not Started" });
+    expect(stageStatus(p, idx("IRB Review"), []).tone).not.toBe("done");
+    expect(stageStatus(p, idx("DUA"), []).tone).not.toBe("done");
+  });
+  it("IRB in presubmission colors the Presubmission stage, not IRB Review", () => {
+    const p = newProject({ phase: 2, irb: "Presubmission" });
+    expect(stageStatus(p, idx("Presubmission"), []).tone).toBe("amber");
+    expect(stageStatus(p, idx("IRB Review"), []).tone).toBe("idle");
   });
   it("an open email task on the current stage turns it red (your move)", () => {
     const p = newProject({ id: "px", phase: 7, irb: "Approved" });

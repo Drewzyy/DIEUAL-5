@@ -38,26 +38,28 @@ export const newProject = (p: Partial<Project> = {}): Project => ({ id: uid(), n
 export type StageTone = "done" | "red" | "blue" | "amber" | "idle";
 export interface StageInfo { tone: StageTone; label: string }
 export function stageStatus(p: Project, stageIndex: number, tasks: Task[] = []): StageInfo {
-  const stage = PHASES[stageIndex], n = stageIndex + 1;
+  const stage = PHASES[stageIndex], n = stageIndex + 1, live = n === p.phase;
   const waiting = tasks.some((k) => k.kind === "waiting" && k.projectId === p.id);
   const owes = tasks.some((k) => k.kind === "email" && k.projectId === p.id);
   const byPhase = (): StageInfo =>
     n < p.phase ? { tone: "done", label: "Done" }
-      : n === p.phase ? (owes ? { tone: "red", label: "Needs your response" } : waiting ? { tone: "blue", label: "Waiting on someone" } : { tone: "amber", label: "In progress" })
+      : live ? (owes ? { tone: "red", label: "You owe an email" } : waiting ? { tone: "blue", label: "Waiting on someone" } : { tone: "amber", label: "In progress" })
         : { tone: "idle", label: "Not started" };
+  // Not-started stages never show green from phase alone: amber if live, else gray.
+  const notStarted = (): StageInfo => live ? { tone: "amber", label: "Not started" } : { tone: "idle", label: "Not started" };
+  if (stage === "Presubmission") return p.irb === "Presubmission" ? { tone: "amber", label: "Drafting IRB" } : byPhase();
   if (stage === "IRB Review") {
     if (p.irb === "Approved") return { tone: "done", label: "Approved" };
     if (p.irb === "Revisions Requested") return { tone: "red", label: "Revisions requested" };
     if (p.irb === "Submitted") return { tone: "blue", label: "Submitted, awaiting IRB" };
-    if (p.irb === "Presubmission") return { tone: "amber", label: "Presubmission" };
-    return byPhase();
+    return notStarted(); // Presubmission or Not Started: not yet under review
   }
   if (stage === "DUA") {
     if (p.dua === "N/A") return { tone: "idle", label: "Not needed" };
     if (p.dua === "Executed") return { tone: "done", label: "Executed" };
     if (p.dua === "Pending Signature" || p.dua === "Sent to Lead Center") return { tone: "blue", label: p.dua };
     if (p.dua === "Drafting") return { tone: "amber", label: "Drafting" };
-    return byPhase();
+    return notStarted(); // Not Started
   }
   return byPhase();
 }
@@ -107,7 +109,9 @@ export function parseUpdate(text: string, p: Project, today = new Date()): Parse
     if (changes.some((c) => c.field === field)) return;
     const opts = STATUS[field] as readonly string[], from = p[field];
     if (from === to) return;
-    changes.push({ field, label: field === "irb" ? "IRB" : field === "dua" ? "DUA" : "REDCap", from, to, value: to, backward: opts.indexOf(to) < opts.indexOf(from) && to !== "N/A" });
+    // Revisions Requested -> Submitted is a resubmission, forward in spirit, so not a step back.
+    const resubmit = field === "irb" && from === "Revisions Requested" && to === "Submitted";
+    changes.push({ field, label: field === "irb" ? "IRB" : field === "dua" ? "DUA" : "REDCap", from, to, value: to, backward: opts.indexOf(to) < opts.indexOf(from) && to !== "N/A" && !resubmit });
     understood.push(why);
   };
   let phase = p.phase;
@@ -123,9 +127,14 @@ export function parseUpdate(text: string, p: Project, today = new Date()): Parse
     if (m && !/\b(not|haven'?t|didn'?t)\b/i.test(l)) { doneTasks.push(name(m[1]).toLowerCase()); understood.push(`Done with ${name(m[1])}`); }
     // statuses (blocked by negation / future tense)
     if (/\birb\b/.test(l)) {
-      if (/revision|modif|clarif|changes requested|requested changes|more info|additional info|deferred|tabled|stipulat|contingen/.test(l) && !neg) set("irb", "Revisions Requested", "IRB revisions requested");
+      // conditional/provisional approval: changes required, not a clean approval (fires even though "pending" is a negation word)
+      if (/(pending|conditional|contingent|provisional)\s+approv/.test(l) || /\bapprov\w*\s+(with|pending|subject to|contingent|conditional)\b/.test(l)) set("irb", "Revisions Requested", "IRB approved with modifications");
+      // submitted or resubmitted (completed, not planned)
+      else if (/\b(re-?submit|resubmitted|submitted|submit)\b/.test(l) && !/\b(not|haven'?t|didn'?t|need|will|going|planning|about to)\b/.test(l)) set("irb", "Submitted", "IRB submitted");
+      // clean approval
       else if (/\bapprov/.test(l) && !neg) set("irb", "Approved", "IRB approved");
-      else if (/\bsubmit/.test(l) && !/\b(not|haven'?t|didn'?t|need|will|going)\b/.test(l)) set("irb", "Submitted", "IRB submitted");
+      // IRB asked for changes
+      else if (/revision|modif|clarif|changes requested|requested changes|more info|additional info|deferred|tabled|stipulat|contingen/.test(l) && !neg && !/\bno\s+(revision|modif|change|clarif)/.test(l)) set("irb", "Revisions Requested", "IRB revisions requested");
       else if (/pre-?submission|drafting (the )?irb|working on (the )?irb/.test(l)) set("irb", "Presubmission", "IRB in presubmission");
     }
     if (/\bdua\b|data use agreement/.test(l)) {
