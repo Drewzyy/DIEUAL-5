@@ -35,6 +35,29 @@ describe("candidates", () => {
     expect(findCandidates(["Arrival 12/01/2026 1432"], F({ validation: "datetime_mdy" }), { ...s, terms: ["arrival"] })[0].value).toBe("12/01/2026 1432");
   });
   it("no terms, no guesses", () => { expect(findCandidates(lines, F({}), undefined)).toEqual([]); });
+  it("number cleanup: thousands, letters glued to digits, comparators", () => {
+    const num = (line: string, terms: string[]) => findCandidates([line], F({ validation: "number" }), { variable: "x", primary: [], secondary: [], terms });
+    // thousands separator kept as one value, comma stripped for REDCap
+    expect(num("EBL | 1,200 mL", ["ebl"])[0].value).toBe("1200");
+    // "A1c" is a test name, not the value: skip the glued digit, take the real number
+    expect(num("Hemoglobin A1c 6.5", ["hemoglobin"])[0].value).toBe("6.5");
+    // OCR read 10.2 as 1O.2 (letter O): do not silently emit "1" or "2"
+    expect(num("Lactate 1O.2 mmol/L", ["lactate"])).toEqual([]);
+    // comparator value can't be stored as a plain number: keep it but flag for review
+    const lt = num("Troponin <0.01", ["troponin"])[0];
+    expect(lt.value).toBe("<0.01"); expect(lt.uncertain).toBe(true);
+    // a clean number is confident
+    expect(num("Sodium | 140", ["sodium"])[0].uncertain).toBeFalsy();
+    // a value with a glued unit is the value, not skipped
+    expect(num("Lactate 4.1mmol/L (0.5-2.2)", ["lactate"])[0].value).toBe("4.1");
+    expect(num("EBL 500mL, 2 L crystalloid", ["ebl"])[0].value).toBe("500");
+    // times and dates near the value are not read as the value
+    expect(num("Lactate | 14:32 | 4.1", ["lactate"])[0].value).toBe("4.1");
+    expect(num("Lactate 12/01/26 4.1", ["lactate"])[0].value).toBe("4.1");
+    expect(num("Lactate 12/01/2026 14:32:10 4.1", ["lactate"])[0].value).toBe("4.1");
+    // garbled number stops the search, never grabs the reference range
+    expect(num("Lactate 1O.2 (0.5-2.2)", ["lactate"])).toEqual([]);
+  });
 });
 
 describe("ignore ChartPilot's own window", () => {

@@ -113,7 +113,7 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
   // One place that turns an on-screen candidate into an entry, so single-click and bulk stay in step.
   const entryFrom = (f: RedcapField, c: Candidate, forceReview: boolean): Partial<Entry> => {
     const chk = validateValue(f, c.value);
-    return { value: chk.ok ? chk.value! : c.value, source: where || e[f.variable]?.source || "", time: c.time ?? "", excerpt: c.line, state: (forceReview || c.negated) ? "UNVERIFIED" : "POPULATED" };
+    return { value: chk.ok ? chk.value! : c.value, source: where || e[f.variable]?.source || "", time: c.time ?? "", excerpt: c.line, state: (forceReview || c.negated || c.uncertain) ? "UNVERIFIED" : "POPULATED" };
   };
   const use = (c: Candidate) => {
     if (!selField) return;
