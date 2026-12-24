@@ -1,8 +1,8 @@
 {
- "skill": "e73a1e9e.f6641d0a",
+ "skill": "e73a1e9e.3d206a87",
  "harness": "1.1",
  "name": "Overseer",
- "prompt": "Full screen daily command widget I look at every day and work from: current mission (COBTT charts, 200 left, due Dec 31; then PEG study, 70 charts, due Jan 5), charts per day needed, today's checklist (chart target, finish FL2 review by Dec 31, 15 questions + review twice, 10 CARS, Anki, gym, bed by 11:30), deadlines and MCAT test countdown to Mar 12 2027. Family days Dec 24 and 25. Checklist in the order to do it after waking: up at 8 no snooze, protein breakfast, Anki, FL2 review, 15Q blocks, CARS, charts, gym, bed by 11:30; each with its start time. The top always shows what I'm working on now (the first unchecked task); checking it off removes it and the list moves up. The top says whether I'm still on time for the current task or need to move on, and what I should be on by the schedule. A microphone button opens the Overseer chat so I can give a voice update.",
+ "prompt": "Full screen daily command widget I look at every day and work from: current mission (COBTT charts, 200 left, due Dec 31; then PEG study, 70 charts, due Jan 5), charts per day needed, today's checklist (chart target, finish FL2 review by Dec 31, 15 questions + review twice, 10 CARS, Anki, gym, bed by 11:30), deadlines and MCAT test countdown to Mar 12 2027. Family days Dec 24 and 25. Checklist in the order to do it after waking: up at 8 no snooze, protein breakfast, Anki, FL2 review, 15Q blocks, CARS, charts, gym, bed by 11:30; each with its start time. The top always shows what I'm working on now (the first unchecked task); checking it off removes it and the list moves up. The top says whether I'm still on time for the current task or need to move on, and what I should be on by the schedule. A microphone button opens the Overseer chat so I can give a voice update. Family days don't break the streak; shows today's charts vs today's target; live countdown for the current task; 14-day streak strip; a shift button moves the whole day's plan to start now after a late start.",
  "look": {
   "level": 2,
   "style": "Mission briefing",
@@ -17,6 +17,11 @@
  "settings": [],
  "connector": null,
  "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": "second"
+  },
   {
    "kind": "clock",
    "origin": "inferred",
