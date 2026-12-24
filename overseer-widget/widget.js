@@ -95,6 +95,9 @@ function undoIt(ctx) {
   if (chartsNow(ctx, m) && (dayLog(ctx, d)[m.key] ?? 0) > 0) return add(ctx, -1);
   const e = { t: [], ...dayLog(ctx, d) }; e.t = e.t.slice(0, -1); ctx.state.log = { ...ctx.state.log, [d]: e };
 }
+// Opens the Overseer chat in the Claude app, where the mic dictates an update.
+const CHAT = "https://claude.ai/code/session_01JP9P4T7TBjb8XMudGuFnLM";
+const mic = () => Link(CHAT, Icon("microphone", { font: 17, color: S.ink, width: 32, height: 32, label: "Talk to Overseer" }));
 const undoRound = ctx => round("arrow-bend-up-left", "Undo", "undo", {}, { hidden: !canUndo(ctx) });
 // The block at the top: what to do right now, and its buttons.
 function now(ctx, m, small) {
@@ -108,9 +111,9 @@ function now(ctx, m, small) {
     : VStack({ align: "leading", spacing: 2 }, lab(label), t(nameOf(cur, m), 28, "bold", { minScale: 0.7, height: 41, accentable: true }));
   const behind = cur && st === "late" && should && should[0] !== cur[0];
   const sub = small ? (charts ? m.pace + " a day" : count(rest.length, "task") + " after") : behind ? "Due now: " + nameOf(should, m) : charts ? m.pace + " a day, " + count(m.work, "day") + " left" : rest[0] ? "Next: " + nameOf(rest[0], m) : cur ? "Last task today" : "MCAT in " + count(mcatDays(ctx), "day");
-  const buttons = h => { return HStack({ spacing: 8 }, charts ? main(small ? "Add 1" : "Add 1 chart", "add", { n: 1 }, { icon: small ? undefined : "plus", height: h, maxWidth: "infinity" })
+  const buttons = h => { return HStack({ spacing: 8 }, charts ? main(small ? "Add 1" : "Add 1 chart", "add", { n: 1 }, { height: h, maxWidth: "infinity" })
       : main("Done", "toggle", { id: cur?.[0] ?? "none" }, { icon: small ? undefined : "check", height: h, maxWidth: "infinity", hidden: !cur }),
-    small ? null : quiet("Done", "finishCharts", {}, { height: h, width: 76, hidden: !charts }), undoRound(ctx)); };
+    small || !charts ? null : quiet("Done", "finishCharts", {}, { height: h, width: 76 }), small ? null : mic(), undoRound(ctx)); };
   const tasks = tasksFor(ctx), frac = charts ? m.frac : (tasks.length - rest.length - (cur ? 1 : 0)) / tasks.length;
   return { head, sub, buttons, frac, rest };
 }
