@@ -71,10 +71,16 @@ def save(img):
 
 # 1 cover
 c = R["cover"]; img = cover(c["photo"], c.get("offset"))
-title(img, R["name"], 795, 96)
+# bottom-right of the TikTok safe box (x<=940, y<=1250), clear of the storefront sign
 d = ImageDraw.Draw(img)
-d.text((W / 2, 930), f"{R['rating']}/10", font=font(170, 750), anchor="ma", fill=BLUE)
-d.text((W / 2, 1150), c["when"], font=font(44, 450), anchor="ma", fill=(240, 246, 255))
+def shtext(xy, t, f, fill):
+    sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text(xy, t, font=f, anchor="rs", fill=(0, 0, 0, 210), stroke_width=5, stroke_fill=(0, 0, 0, 210))
+    img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(5))).convert("RGB"))
+    ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill)
+nf = font(64, 700, True)
+shtext((940, 1060), f"{R['rating']}/10", font(150, 750), BLUE)
+shtext((940, 1150), R["name"], nf, BLUE)
+shtext((940, 1220), c["when"], font(40, 450), (245, 248, 255))
 save(img)
 # dishes
 for s in R["dishes"]:
