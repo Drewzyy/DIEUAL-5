@@ -34,7 +34,7 @@ def wrap(d, txt, f, w):
         else: out.append(line); line = word
     return out + [line]
 
-def block(img, x, y, w, entries, panel=True, scale=1.0):
+def block(img, x, y, w, entries, panel=False, scale=1.0):   # no backing bubble (Drew 12-25)
     """entries: list of (title, [bullets]). Draws a soft dark panel then blue text. Returns bottom y."""
     d = ImageDraw.Draw(img); ft, fb = font(round(52 * scale), 650), font(round(38 * scale), 450)
     TH, BH, GAP = round(64 * scale), round(50 * scale), round(26 * scale)
@@ -53,7 +53,9 @@ def block(img, x, y, w, entries, panel=True, scale=1.0):
     for k, l in lines:
         if k == "gap": cy += GAP; continue
         f = ft if k == "t" else fb
-        d.text((x + 2, cy + 3), l, font=f, fill=(0, 0, 0)); d.text((x, cy), l, font=f, fill=BLUE if k == "t" else (240, 246, 255))
+        sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text((x, cy + 2), l, font=f, fill=(0, 0, 0, 200), stroke_width=4, stroke_fill=(0, 0, 0, 200))
+        img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(4))).convert("RGB")); d = ImageDraw.Draw(img)
+        d.text((x, cy), l, font=f, fill=BLUE if k == "t" else (245, 248, 255))
         cy += TH if k == "t" else BH
     return cy
 
@@ -69,8 +71,6 @@ def save(img):
 
 # 1 cover
 c = R["cover"]; img = cover(c["photo"], c.get("offset"))
-ov = Image.new("RGBA", (W, H)); ImageDraw.Draw(ov).rounded_rectangle((70, 760, 1010, 1250), 36, fill=(10, 14, 22, 135))
-img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
 title(img, R["name"], 795, 96)
 d = ImageDraw.Draw(img)
 d.text((W / 2, 930), f"{R['rating']}/10", font=font(170, 750), anchor="ma", fill=BLUE)
