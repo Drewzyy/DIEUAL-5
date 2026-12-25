@@ -3,7 +3,7 @@
  "rating": 6,
  "cover": {
   "photo": "/tmp/claude-0/s/090957995124/scratchpad/food/front.png",
-  "when": "thursday 1pm \u00b7 christmas day \u00b7 wait: ?"
+  "when": "friday 12pm \u00b7 ~1 hr wait"
  },
  "dishes": [
   {
@@ -57,6 +57,38 @@
      "score": 7,
      "notes": [
       "pretty chewy, standard"
+     ]
+    }
+   ],
+   "blocks": [
+    {
+     "x": 60,
+     "y": 470,
+     "w": 520,
+     "scale": 0.85,
+     "items": [
+      {
+       "name": "Shumai",
+       "score": 7,
+       "notes": [
+        "standard"
+       ]
+      }
+     ]
+    },
+    {
+     "x": 250,
+     "y": 640,
+     "w": 360,
+     "scale": 0.8,
+     "items": [
+      {
+       "name": "Har Gow",
+       "score": 7,
+       "notes": [
+        "pretty chewy, standard"
+       ]
+      }
      ]
     }
    ]
@@ -170,7 +202,41 @@
      ]
     }
    ],
-   "dy": 300
+   "dy": 300,
+   "blocks": [
+    {
+     "x": 110,
+     "y": 260,
+     "w": 800,
+     "scale": 0.9,
+     "items": [
+      {
+       "name": "Steamed Custard Buns",
+       "score": 8,
+       "notes": [
+        "nice and subtly sweet, very delicious"
+       ]
+      }
+     ]
+    },
+    {
+     "x": 110,
+     "y": 420,
+     "w": 800,
+     "scale": 0.8,
+     "items": [
+      {
+       "name": "BBQ Pork Buns",
+       "score": 8,
+       "notes": [
+        "not pictured",
+        "very bready, not much meat",
+        "pretty sweet"
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "service": {
