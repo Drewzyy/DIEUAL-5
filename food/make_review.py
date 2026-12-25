@@ -102,10 +102,12 @@ def shtext(xy, t, f, fill):
     sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text(xy, t, font=f, anchor="rs", fill=(0, 0, 0, 210), stroke_width=5, stroke_fill=(0, 0, 0, 210))
     img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(5))).convert("RGB"))
     ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill)
-nf = font(64, 700, True)
-shtext((940, 1060), f"{R['rating']}/10", font(150, 750), BLUE)
-shtext((940, 1150), R["name"], nf, BLUE)
-shtext((940, 1220), c["when"], font(40, 450), (245, 248, 255))
+# sized to fill the dead space under the sign (Drew 12-25): name stretched to ~880 px wide
+size = 140; nf = font(size, 700, True)
+while ImageDraw.Draw(img).textlength(R["name"], font=nf) > 880: size -= 2; nf = font(size, 700, True)
+shtext((940, 1110), f"{R['rating']}/10", font(260, 750), BLUE)
+shtext((940, 1180), R["name"], nf, BLUE)
+shtext((940, 1248), c["when"], font(56, 500), (245, 248, 255))
 save(img)
 # dishes
 for s in R["dishes"]:
