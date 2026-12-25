@@ -11,10 +11,18 @@ def font(size, wght=600, italic=False):
     f = ImageFont.truetype(str(FD / ("Fraunces-Italic.ttf" if italic else "Fraunces.ttf")), size)
     f.set_variation_by_axes([72, wght, 50, 0]); return f
 
+from PIL import ImageEnhance, ImageOps
+def enhance(im):
+    """Light food-photo grade: lift contrast a touch, richer colour, slightly warm, crisp. Kept subtle so it still looks real."""
+    im = ImageOps.autocontrast(im, cutoff=0.5, preserve_tone=True)
+    im = ImageEnhance.Color(im).enhance(1.18); im = ImageEnhance.Contrast(im).enhance(1.06); im = ImageEnhance.Brightness(im).enhance(1.03)
+    r, g, b = im.split(); r = r.point(lambda v: min(255, v * 1.03)); b = b.point(lambda v: v * 0.97)
+    im = Image.merge("RGB", (r, g, b))
+    return im.filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=3))
 def cover(path, offset=None, dy=0):
     """dy > 0: zoom in slightly and show the top of the photo, so the food sits lower and real table space opens above it.
     No blurred bands: every pixel is the actual photo."""
-    im = Image.open(path).convert("RGB"); s = max(W / im.width, (H + dy) / im.height)
+    im = enhance(Image.open(path).convert("RGB")); s = max(W / im.width, (H + dy) / im.height)
     im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     ox = (im.width - W) // 2 if offset is None else min(offset, im.width - W)
     oy = 0 if dy else (im.height - H) // 2
