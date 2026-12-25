@@ -63,7 +63,7 @@
   },
   {
    "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/4e4d4249-image.jpg",
-   "offset": 0,
+   "offset": 120,
    "x": 90,
    "y": 260,
    "w": 820,
@@ -83,7 +83,38 @@
      ]
     }
    ],
-   "dy": 300
+   "blocks": [
+    {
+     "x": 730,
+     "y": 250,
+     "w": 200,
+     "scale": 0.72,
+     "items": [
+      {
+       "name": "Cucumber Salad",
+       "score": 6,
+       "notes": [
+        "just cucumber with a little acidity"
+       ]
+      }
+     ]
+    },
+    {
+     "x": 640,
+     "y": 1010,
+     "w": 290,
+     "scale": 0.72,
+     "items": [
+      {
+       "name": "Sweet & Sour Baby Back Ribs",
+       "score": 8,
+       "notes": [
+        "sweet, a little dry"
+       ]
+      }
+     ]
+    }
+   ]
   },
   {
    "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/5311e12b-image.jpg",
