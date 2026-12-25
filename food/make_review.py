@@ -34,7 +34,26 @@ def wrap(d, txt, f, w):
         else: out.append(line); line = word
     return out + [line]
 
-def block(img, x, y, w, entries, panel=False, scale=1.0):   # no backing bubble (Drew 12-25)
+import numpy as np
+TAKEN = []   # label rects already placed on the current slide
+def busy_map(img):
+    """How busy each pixel is: edges + colour texture, blurred. Food, plates, signs = high. Bare table/wall/sky = low."""
+    g = img.convert("L"); e = np.asarray(g.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.GaussianBlur(6)), float)
+    sm = np.asarray(img.filter(ImageFilter.GaussianBlur(10)), float); tex = np.abs(np.asarray(img, float) - sm).mean(2)
+    b = e + tex; return np.pad(b.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+def find_spot(ii, w, h, near, radius=420):
+    """Emptiest w x h box inside the TikTok safe box (x 60-940, y 230-1250), close to `near` (the dish)."""
+    best = None
+    for y in range(230, 1250 - h + 1, 15):
+        for x in range(60, 940 - w + 1, 15):
+            cx, cy = x + w / 2, y + h / 2; dist = ((cx - near[0]) ** 2 + (cy - near[1]) ** 2) ** .5
+            if dist > radius: continue
+            if any(x < X2 + 20 and x + w > X1 - 20 and y < Y2 + 20 and y + h > Y1 - 20 for X1, Y1, X2, Y2 in TAKEN): continue
+            m = (ii[y + h, x + w] - ii[y, x + w] - ii[y + h, x] + ii[y, x]) / (w * h)
+            c = m + dist * 0.01
+            if best is None or c < best[0]: best = (c, x, y)
+    return best
+def block(img, x, y, w, entries, panel=False, scale=1.0, auto=True):   # no backing bubble (Drew 12-25)
     """entries: list of (title, [bullets]). Draws a soft dark panel then blue text. Returns bottom y."""
     d = ImageDraw.Draw(img); ft, fb = font(round(52 * scale), 650), font(round(38 * scale), 450)
     TH, BH, GAP = round(64 * scale), round(50 * scale), round(26 * scale)
@@ -45,6 +64,12 @@ def block(img, x, y, w, entries, panel=False, scale=1.0):   # no backing bubble 
         for b in bl:
             for j, l in enumerate(wrap(d, b, fb, w - 34)): lines.append(("b", ("- " if j == 0 else "  ") + l))
     hgt = sum(GAP if k == "gap" else (TH if k == "t" else BH) for k, _ in lines)
+    tw = int(max(d.textlength(l, font=ft if k == "t" else fb) for k, l in lines if k != "gap")) + 8
+    if auto:   # treat (x, y) as a hint near the dish; move to the calmest nearby spot
+        ii = busy_map(img); spot = None; r = 420
+        while spot is None and r < 2500: spot = find_spot(ii, tw, hgt, (x + tw / 2, y + hgt / 2), r); r += 400
+        if spot: _, x, y = spot
+    TAKEN.append((x, y, x + tw, y + hgt))
     if panel:
         ov = Image.new("RGBA", (W, H)); ImageDraw.Draw(ov).rounded_rectangle((x - 28, y - 24, x + w + 28, y + hgt + 20), 30, fill=(10, 14, 22, 150))
         img.paste(Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB"))
@@ -84,7 +109,7 @@ shtext((940, 1220), c["when"], font(40, 450), (245, 248, 255))
 save(img)
 # dishes
 for s in R["dishes"]:
-    img = cover(s["photo"], s.get("offset"), s.get("dy", 0))
+    img = cover(s["photo"], s.get("offset"), s.get("dy", 0)); TAKEN.clear()
     for b in s.get("blocks", [s]):
         block(img, b["x"], b["y"], b["w"], [(f"{e['name']} ({e['score']}/10)", e["notes"]) for e in b["items"]], scale=b.get("scale", 1.0))
     save(img)
@@ -95,6 +120,9 @@ block(img, 100, 300, 840, [("service", s["service"]), ("ambiance", s["ambiance"]
 for m in R["menu"]:
     img = fit(m); save(img)
 # map + verdict
-v = R["verdict"]; img = fit(v["map"])
-block(img, 100, 270, 840, [(v["headline"], v["notes"])]); save(img)
+v = R["verdict"]   # map shrunk into the lower part so the verdict sits on plain dark space above it
+img = Image.new("RGB", (W, H), (14, 18, 26)); m = Image.open(v["map"]).convert("RGB")
+sc = min(960 / m.width, 1080 / m.height); m = m.resize((round(m.width * sc), round(m.height * sc)), Image.LANCZOS)
+img.paste(m, ((W - m.width) // 2, 560)); TAKEN.clear()
+block(img, 100, 250, 840, [(v["headline"], v["notes"])], auto=False); save(img)
 print("wrote", n, "slides to", out)
