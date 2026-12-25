@@ -1,0 +1,164 @@
+{
+ "name": "china max dumpling house",
+ "rating": 6,
+ "cover": {
+  "photo": "/tmp/claude-0/s/090957995124/scratchpad/food/front.png",
+  "when": "thursday 1pm \u00b7 christmas day \u00b7 wait: ?"
+ },
+ "dishes": [
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/58cde655-image.jpg",
+   "x": 100,
+   "y": 330,
+   "w": 760,
+   "items": [
+    {
+     "name": "Peking Duck Tacos",
+     "score": 2,
+     "notes": [
+      "ice cold and chewy"
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/3c686787-image.jpg",
+   "offset": 0,
+   "x": 70,
+   "y": 300,
+   "w": 440,
+   "items": [
+    {
+     "name": "Chicken Wontons w/ Chili Sauce",
+     "score": 7,
+     "notes": [
+      "sweet",
+      "tastes like costco wontons"
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/981279c1-image.jpg",
+   "offset": 0,
+   "x": 70,
+   "y": 480,
+   "w": 520,
+   "items": [
+    {
+     "name": "Shumai",
+     "score": 7,
+     "notes": [
+      "standard"
+     ]
+    },
+    {
+     "name": "Har Gow",
+     "score": 7,
+     "notes": [
+      "pretty chewy, standard"
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/4e4d4249-image.jpg",
+   "offset": 0,
+   "x": 70,
+   "y": 260,
+   "w": 560,
+   "items": [
+    {
+     "name": "Sweet & Sour Baby Back Ribs",
+     "score": 8,
+     "notes": [
+      "sweet, a little dry"
+     ]
+    },
+    {
+     "name": "Cucumber Salad",
+     "score": 6,
+     "notes": [
+      "just cucumber with a little acidity"
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/5311e12b-image.jpg",
+   "offset": 0,
+   "x": 70,
+   "y": 260,
+   "w": 700,
+   "items": [
+    {
+     "name": "Crab & Pork Xiao Long Bao",
+     "score": 8,
+     "notes": [
+      "really strong crab flavor"
+     ]
+    },
+    {
+     "name": "Pork Xiao Long Bao",
+     "score": 5,
+     "notes": [
+      "normal xlb, came out extremely hot"
+     ]
+    },
+    {
+     "name": "Truffle & Pork Xiao Long Bao",
+     "score": 3,
+     "notes": [
+      "no truffle flavor at all"
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/46aeb5ef-image.jpg",
+   "offset": 300,
+   "x": 440,
+   "y": 300,
+   "w": 480,
+   "items": [
+    {
+     "name": "Steamed Custard Buns",
+     "score": 8,
+     "notes": [
+      "nice and subtly sweet, very delicious"
+     ]
+    },
+    {
+     "name": "BBQ Pork Buns",
+     "score": 8,
+     "notes": [
+      "very bready, not much meat",
+      "pretty sweet"
+     ]
+    }
+   ]
+  }
+ ],
+ "service": {
+  "photo": "/tmp/claude-0/s/090957995124/scratchpad/food/inside.png",
+  "service": [
+   "front desk was mid",
+   "our server was really nice"
+  ],
+  "ambiance": [
+   "really busy"
+  ]
+ },
+ "menu": [
+  "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/7652b023-image.jpg",
+  "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/9d8640ac-image.jpg"
+ ],
+ "verdict": {
+  "map": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/1438490c-image.png",
+  "headline": "would try once for the novelty",
+  "notes": [
+   "missing staple dim sum like chicken feet",
+   "to get your money's worth on AYCE you have to eat a lot, otherwise it's about the same price as ordering regular"
+  ]
+ }
+}
