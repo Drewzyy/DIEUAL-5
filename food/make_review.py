@@ -11,7 +11,16 @@ def font(size, wght=600, italic=False):
     f = ImageFont.truetype(str(FD / ("Fraunces-Italic.ttf" if italic else "Fraunces.ttf")), size)
     f.set_variation_by_axes([72, wght, 50, 0]); return f
 
-def cover(path, offset=None):
+def cover(path, offset=None, dy=0):
+    """dy > 0 slides the photo down to open empty space at the top for text (gap filled with a blurred copy)."""
+    if dy:
+        base = cover(path, offset); bg = base.resize((W, H)).filter(ImageFilter.GaussianBlur(45))
+        bg = Image.blend(bg, Image.new("RGB", (W, H)), 0.25); bg.paste(base.crop((0, 0, W, H - dy)), (0, dy))
+        # soft edge where the photo starts
+        m = Image.new("L", (W, H), 255); ImageDraw.Draw(m).rectangle((0, 0, W, dy), fill=0)
+        for k in range(40): ImageDraw.Draw(m).line((0, dy + k, W, dy + k), fill=int(255 * k / 40))
+        return Image.composite(bg.copy(), bg, m) if False else bg
+
     im = Image.open(path).convert("RGB"); s = max(W / im.width, H / im.height)
     im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     ox = (im.width - W) // 2 if offset is None else min(offset, im.width - W)
@@ -75,7 +84,7 @@ d.text((W / 2, 1150), c["when"], font=font(44, 450), anchor="ma", fill=(240, 246
 save(img)
 # dishes
 for s in R["dishes"]:
-    img = cover(s["photo"], s.get("offset"))
+    img = cover(s["photo"], s.get("offset"), s.get("dy", 0))
     block(img, s["x"], s["y"], s["w"], [(f"{e['name']} ({e['score']}/10)", e["notes"]) for e in s["items"]])
     save(img)
 # service + ambiance
