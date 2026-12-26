@@ -113,7 +113,7 @@ d = ImageDraw.Draw(img)
 def shtext(xy, t, f, fill):
     sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text(xy, t, font=f, anchor="rs", fill=(0, 0, 0, 210), stroke_width=5, stroke_fill=(0, 0, 0, 210))
     img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(5))).convert("RGB"))
-    ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill, stroke_width=max(3, f.size // 30), stroke_fill=(255, 255, 255))
+    ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill, stroke_width=max(5, f.size // 16), stroke_fill=(255, 255, 255))
 # sized to fill the dead space under the sign (Drew 12-25): name stretched to ~880 px wide
 # cover text: all blue, bottom-right of the TikTok safe box so buttons/caption don't block it (Drew 12-26)
 # cover (Drew 12-26): no place name (the sign already says it). Rating alone, big, in the sky top-right inside
@@ -121,10 +121,10 @@ def shtext(xy, t, f, fill):
 rs = 400; rf = cover_font(rs)
 while ImageDraw.Draw(img).textlength(f"{R['rating']}/10", font=rf) > 640: rs -= 4; rf = cover_font(rs)
 shtext((940, 230 + int(rs * 0.75)), f"{R['rating']}/10", rf, BLUE)
-ss = 56; small = cover_font(ss, 850)
-while max(ImageDraw.Draw(img).textlength(t, font=small) for t in (c["when"], R.get("price", ""))) > 880: ss -= 1; small = cover_font(ss, 850)
-shtext((940, 1185), c["when"], small, BLUE)
-if R.get("price"): shtext((940, 1245), R["price"], small, BLUE)
+# info lines split short so each can be big (Drew 12-26: bigger, easier to see)
+info = [p.strip() for p in c["when"].split("·")] + [p.strip() for p in R.get("price", "").split("·") if p.strip()]
+small = cover_font(84, 900)
+for i, t in enumerate(reversed(info)): shtext((940, 1248 - i * 92), t, small, BLUE)
 save(img)
 # dishes
 for s in R["dishes"]:
