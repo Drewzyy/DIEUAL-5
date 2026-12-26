@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W, H = 1080, 1920
-BLUE = (125, 196, 255)
+BLUE = (30, 96, 235)   # deep blue (Drew 12-26)
 FD = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("/tmp/claude-0/s/090957995124/scratchpad/fonts")
 def font(size, wght=600, italic=False):
     f = ImageFont.truetype(str(FD / ("Fraunces-Italic.ttf" if italic else "Fraunces.ttf")), size)
@@ -49,7 +49,7 @@ def busy_map(img):
     g = img.convert("L"); e = np.asarray(g.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.GaussianBlur(6)), float)
     sm = np.asarray(img.filter(ImageFilter.GaussianBlur(10)), float); tex = np.abs(np.asarray(img, float) - sm).mean(2)
     b = e + tex; return np.pad(b.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
-def find_spot(ii, w, h, near, radius=420):
+def find_spot(ii, w, h, near, radius=260):
     """Emptiest w x h box inside the TikTok safe box (x 60-940, y 230-1250), close to `near` (the dish)."""
     best = None
     for y in range(230, 1250 - h + 1, 15):
@@ -63,7 +63,7 @@ def find_spot(ii, w, h, near, radius=420):
     return best
 def block(img, x, y, w, entries, panel=False, scale=1.0, auto=True):   # no backing bubble (Drew 12-25)
     """entries: list of (title, [bullets]). Draws a soft dark panel then blue text. Returns bottom y."""
-    d = ImageDraw.Draw(img); ft, fb = font(round(52 * scale), 650), font(round(38 * scale), 450)
+    d = ImageDraw.Draw(img); scale *= 1.35; ft, fb = font(round(52 * scale), 700), font(round(38 * scale), 500)
     TH, BH, GAP = round(64 * scale), round(50 * scale), round(26 * scale)
     lines = []
     for i, (t, bl) in enumerate(entries):
@@ -74,7 +74,7 @@ def block(img, x, y, w, entries, panel=False, scale=1.0, auto=True):   # no back
     hgt = sum(GAP if k == "gap" else (TH if k == "t" else BH) for k, _ in lines)
     tw = int(max(d.textlength(l, font=ft if k == "t" else fb) for k, l in lines if k != "gap")) + 8
     if auto:   # treat (x, y) as a hint near the dish; move to the calmest nearby spot
-        ii = busy_map(img); spot = None; r = 420
+        ii = busy_map(img); spot = None; r = 260
         while spot is None and r < 2500: spot = find_spot(ii, tw, hgt, (x + tw / 2, y + hgt / 2), r); r += 400
         if spot: _, x, y = spot
     TAKEN.append((x, y, x + tw, y + hgt))
@@ -88,7 +88,7 @@ def block(img, x, y, w, entries, panel=False, scale=1.0, auto=True):   # no back
         f = ft if k == "t" else fb
         sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text((x, cy + 2), l, font=f, fill=(0, 0, 0, 200), stroke_width=4, stroke_fill=(0, 0, 0, 200))
         img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(4))).convert("RGB")); d = ImageDraw.Draw(img)
-        d.text((x, cy), l, font=f, fill=BLUE if k == "t" else (245, 248, 255))
+        d.text((x, cy), l, font=f, fill=BLUE if k == "t" else (245, 248, 255), stroke_width=3 if k == "t" else 0, stroke_fill=(255, 255, 255))
         cy += TH if k == "t" else BH
     return cy
 
@@ -109,13 +109,14 @@ d = ImageDraw.Draw(img)
 def shtext(xy, t, f, fill):
     sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text(xy, t, font=f, anchor="rs", fill=(0, 0, 0, 210), stroke_width=5, stroke_fill=(0, 0, 0, 210))
     img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(5))).convert("RGB"))
-    ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill)
+    ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill, stroke_width=4 if fill == BLUE else 0, stroke_fill=(255, 255, 255))
 # sized to fill the dead space under the sign (Drew 12-25): name stretched to ~880 px wide
 size = 140; nf = font(size, 700, True)
 while ImageDraw.Draw(img).textlength(R["name"], font=nf) > 880: size -= 2; nf = font(size, 700, True)
-shtext((940, 1110), f"{R['rating']}/10", font(260, 750), BLUE)
-shtext((940, 1180), R["name"], nf, BLUE)
-shtext((940, 1248), c["when"], font(56, 500), (245, 248, 255))
+shtext((940, 1300), f"{R['rating']}/10", font(260, 750), BLUE)
+shtext((940, 1375), R["name"], nf, BLUE)
+shtext((940, 1445), c["when"], font(54, 500), (245, 248, 255))
+if R.get("price"): shtext((940, 1510), R["price"], font(54, 500), (245, 248, 255))
 save(img)
 # dishes
 for s in R["dishes"]:

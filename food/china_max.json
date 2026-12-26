@@ -63,8 +63,8 @@
    "blocks": [
     {
      "x": 60,
-     "y": 470,
-     "w": 520,
+     "y": 250,
+     "w": 420,
      "scale": 0.85,
      "items": [
       {
@@ -77,9 +77,9 @@
      ]
     },
     {
-     "x": 250,
-     "y": 640,
-     "w": 360,
+     "x": 60,
+     "y": 620,
+     "w": 300,
      "scale": 0.8,
      "items": [
       {
@@ -119,7 +119,7 @@
     {
      "x": 760,
      "y": 250,
-     "w": 200,
+     "w": 330,
      "scale": 0.72,
      "items": [
       {
@@ -134,7 +134,7 @@
     {
      "x": 180,
      "y": 950,
-     "w": 260,
+     "w": 330,
      "scale": 0.72,
      "items": [
       {
@@ -260,5 +260,6 @@
    "missing staple dim sum like chicken feet",
    "to get your money's worth on AYCE you have to eat a lot, otherwise it's about the same price as ordering regular"
   ]
- }
+ },
+ "price": "$41.25/person"
 }
