@@ -16,7 +16,8 @@
      "name": "Peking Duck Tacos",
      "score": 2,
      "notes": [
-      "ice cold and chewy"
+      "served ice cold",
+      "wrap was chewy"
      ]
     }
    ],
@@ -31,7 +32,8 @@
        "name": "Peking Duck Tacos",
        "score": 2,
        "notes": [
-        "ice cold and chewy"
+        "served ice cold",
+        "wrap was chewy"
        ]
       }
      ]
@@ -49,8 +51,8 @@
      "name": "Chicken Wontons w/ Chili Sauce",
      "score": 7,
      "notes": [
-      "sweet",
-      "tastes like costco wontons"
+      "sweet chili sauce",
+      "tastes like the costco ones"
      ]
     }
    ]
@@ -66,14 +68,15 @@
      "name": "Shumai",
      "score": 7,
      "notes": [
-      "standard"
+      "solid, nothing special"
      ]
     },
     {
      "name": "Har Gow",
      "score": 7,
      "notes": [
-      "pretty chewy, standard"
+      "chewy wrapper",
+      "pretty standard"
      ]
     }
    ],
@@ -88,7 +91,7 @@
        "name": "Shumai",
        "score": 7,
        "notes": [
-        "standard"
+        "solid, nothing special"
        ]
       }
      ]
@@ -103,7 +106,8 @@
        "name": "Har Gow",
        "score": 7,
        "notes": [
-        "pretty chewy, standard"
+        "chewy wrapper",
+        "pretty standard"
        ]
       }
      ],
@@ -124,7 +128,8 @@
        "name": "Sweet & Sour Baby Back Ribs",
        "score": 8,
        "notes": [
-        "sweet, a little dry"
+        "sweet glaze",
+        "a little dry"
        ]
       }
      ],
@@ -140,7 +145,8 @@
        "name": "Cucumber Salad",
        "score": 6,
        "notes": [
-        "just cucumber, a little acidity"
+        "basically just cucumber",
+        "a little acidic"
        ]
       }
      ],
@@ -184,7 +190,7 @@
        "name": "Pan Fried Dumplings",
        "score": 7,
        "notes": [
-        "pretty regular"
+        "pretty standard"
        ]
       }
      ],
@@ -205,8 +211,8 @@
        "name": "BBQ Pork Buns",
        "score": 8,
        "notes": [
-        "very bready, not much meat",
-        "pretty sweet"
+        "very bready, not much filling",
+        "on the sweeter side"
        ]
       }
      ],
@@ -222,7 +228,8 @@
        "name": "Crab & Pork Xiao Long Bao",
        "score": 8,
        "notes": [
-        "really strong crab flavor"
+        "really strong crab flavor",
+        "best xlb here"
        ]
       }
      ],
@@ -238,7 +245,8 @@
        "name": "Pork Xiao Long Bao",
        "score": 5,
        "notes": [
-        "came out extremely hot"
+        "regular xlb",
+        "came out super hot"
        ]
       }
      ],
@@ -254,7 +262,7 @@
        "name": "Truffle & Pork Xiao Long Bao",
        "score": 3,
        "notes": [
-        "no truffle flavor at all"
+        "couldn't taste any truffle"
        ]
       }
      ],
@@ -275,7 +283,8 @@
        "name": "Chocolate Xiao Long Bao",
        "score": 6,
        "notes": [
-        "kinda mid, chocolate wasn't fully melted"
+        "chocolate wasn't fully melted",
+        "kinda mid"
        ]
       }
      ],
@@ -296,7 +305,8 @@
        "name": "Steamed Custard Buns",
        "score": 8,
        "notes": [
-        "nice and subtly sweet, very delicious"
+        "subtly sweet",
+        "really good"
        ]
       }
      ]
@@ -307,11 +317,13 @@
  "service": {
   "photo": "/tmp/claude-0/s/090957995124/scratchpad/food/inside.png",
   "service": [
-   "front desk was mid",
+   "front desk was a little rude",
+   "seemed like they were swamped",
    "our server was really nice"
   ],
   "ambiance": [
-   "really busy"
+   "packed the whole time",
+   "expect a wait"
   ]
  },
  "menu": [
@@ -323,7 +335,7 @@
   "headline": "would try once for the novelty",
   "notes": [
    "missing staples like chicken feet",
-   "only worth it AYCE if you eat a lot, otherwise it's about the same as ordering regular"
+   "only worth it if you eat a lot"
   ]
  },
  "price": "$37.99 weekend \u00b7 $34.99 weekday",
