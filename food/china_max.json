@@ -19,6 +19,23 @@
       "ice cold and chewy"
      ]
     }
+   ],
+   "blocks": [
+    {
+     "x": 100,
+     "y": 330,
+     "w": 760,
+     "scale": 1.5,
+     "items": [
+      {
+       "name": "Peking Duck Tacos",
+       "score": 2,
+       "notes": [
+        "ice cold and chewy"
+       ]
+      }
+     ]
+    }
    ]
   },
   {
@@ -77,8 +94,8 @@
      ]
     },
     {
-     "x": 60,
-     "y": 620,
+     "x": 40,
+     "y": 1300,
      "w": 300,
      "scale": 0.8,
      "items": [
@@ -89,53 +106,19 @@
         "pretty chewy, standard"
        ]
       }
-     ]
+     ],
+     "auto": false
     }
    ]
   },
   {
-   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/4e4d4249-image.jpg",
-   "offset": 120,
-   "x": 90,
-   "y": 260,
-   "w": 820,
-   "items": [
-    {
-     "name": "Sweet & Sour Baby Back Ribs",
-     "score": 8,
-     "notes": [
-      "sweet, a little dry"
-     ]
-    },
-    {
-     "name": "Cucumber Salad",
-     "score": 6,
-     "notes": [
-      "just cucumber with a little acidity"
-     ]
-    }
-   ],
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/5.jpg",
    "blocks": [
     {
-     "x": 760,
-     "y": 250,
-     "w": 330,
-     "scale": 0.72,
-     "items": [
-      {
-       "name": "Cucumber Salad",
-       "score": 6,
-       "notes": [
-        "just cucumber with a little acidity"
-       ]
-      }
-     ]
-    },
-    {
-     "x": 180,
-     "y": 950,
-     "w": 330,
-     "scale": 0.72,
+     "x": 380,
+     "y": 560,
+     "w": 300,
+     "scale": 0.7,
      "items": [
       {
        "name": "Sweet & Sour Baby Back Ribs",
@@ -145,70 +128,144 @@
        ]
       }
      ]
+    },
+    {
+     "x": 760,
+     "y": 560,
+     "w": 300,
+     "scale": 0.7,
+     "items": [
+      {
+       "name": "Cucumber Salad",
+       "score": 6,
+       "notes": [
+        "just cucumber, a little acidity"
+       ]
+      }
+     ]
+    },
+    {
+     "x": 560,
+     "y": 1250,
+     "w": 300,
+     "scale": 0.7,
+     "items": [
+      {
+       "name": "Egg Drop Soup",
+       "score": 3,
+       "notes": []
+      }
+     ]
+    },
+    {
+     "x": 700,
+     "y": 1250,
+     "w": 300,
+     "scale": 0.7,
+     "items": [
+      {
+       "name": "Garlic String Beans",
+       "score": 6,
+       "notes": []
+      }
+     ]
+    },
+    {
+     "x": 60,
+     "y": 1250,
+     "w": 320,
+     "scale": 0.7,
+     "items": [
+      {
+       "name": "Pan Fried Dumplings",
+       "score": 7,
+       "notes": [
+        "pretty regular"
+       ]
+      }
+     ]
     }
    ]
   },
   {
-   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/5311e12b-image.jpg",
-   "offset": 0,
-   "x": 70,
-   "y": 260,
-   "w": 700,
-   "items": [
-    {
-     "name": "Crab & Pork Xiao Long Bao",
-     "score": 8,
-     "notes": [
-      "really strong crab flavor"
-     ]
-    },
-    {
-     "name": "Pork Xiao Long Bao",
-     "score": 5,
-     "notes": [
-      "normal xlb, came out extremely hot"
-     ]
-    },
-    {
-     "name": "Truffle & Pork Xiao Long Bao",
-     "score": 3,
-     "notes": [
-      "no truffle flavor at all"
-     ]
-    }
-   ],
-   "dy": 230
-  },
-  {
-   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/46aeb5ef-image.jpg",
-   "offset": 300,
-   "x": 440,
-   "y": 300,
-   "w": 480,
-   "items": [
-    {
-     "name": "Steamed Custard Buns",
-     "score": 8,
-     "notes": [
-      "nice and subtly sweet, very delicious"
-     ]
-    },
-    {
-     "name": "BBQ Pork Buns",
-     "score": 8,
-     "notes": [
-      "very bready, not much meat",
-      "pretty sweet"
-     ]
-    }
-   ],
-   "dy": 300,
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/3.jpg",
    "blocks": [
     {
-     "x": 110,
-     "y": 260,
+     "x": 100,
+     "y": 300,
      "w": 800,
-     "scale": 0.9,
+     "scale": 1.0,
+     "items": [
+      {
+       "name": "Truffle & Pork Xiao Long Bao",
+       "score": 3,
+       "notes": [
+        "no truffle flavor at all"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/7.jpg",
+   "blocks": [
+    {
+     "x": 60,
+     "y": 820,
+     "w": 330,
+     "scale": 0.75,
+     "items": [
+      {
+       "name": "BBQ Pork Buns",
+       "score": 8,
+       "notes": [
+        "very bready, not much meat",
+        "pretty sweet"
+       ]
+      }
+     ]
+    },
+    {
+     "x": 640,
+     "y": 420,
+     "w": 300,
+     "scale": 0.75,
+     "items": [
+      {
+       "name": "Crab & Pork Xiao Long Bao",
+       "score": 8,
+       "notes": [
+        "really strong crab flavor"
+       ]
+      }
+     ]
+    },
+    {
+     "x": 100,
+     "y": 1150,
+     "w": 300,
+     "scale": 0.75,
+     "items": [
+      {
+       "name": "Pork Xiao Long Bao",
+       "score": 5,
+       "notes": [
+        "came out extremely hot"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/4.jpg",
+   "blocks": [
+    {
+     "x": 100,
+     "y": 260,
+     "w": 820,
+     "scale": 1.0,
      "items": [
       {
        "name": "Steamed Custard Buns",
@@ -220,21 +277,21 @@
      ]
     },
     {
-     "x": 110,
-     "y": 420,
-     "w": 800,
+     "x": 60,
+     "y": 1560,
+     "w": 900,
      "scale": 0.8,
      "items": [
       {
-       "name": "BBQ Pork Buns",
-       "score": 8,
+       "name": "Chocolate Xiao Long Bao",
+       "score": 6,
        "notes": [
         "not pictured",
-        "very bready, not much meat",
-        "pretty sweet"
+        "kinda mid, chocolate wasn't fully melted"
        ]
       }
-     ]
+     ],
+     "auto": false
     }
    ]
   }
@@ -257,9 +314,9 @@
   "map": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/1438490c-image.png",
   "headline": "would try once for the novelty",
   "notes": [
-   "missing staple dim sum like chicken feet",
-   "to get your money's worth on AYCE you have to eat a lot, otherwise it's about the same price as ordering regular"
+   "missing staples like chicken feet",
+   "only worth it AYCE if you eat a lot, otherwise it's about the same as ordering regular"
   ]
  },
- "price": "$41.25/person"
+ "price": "$37.99 weekend \u00b7 $34.99 weekday"
 }

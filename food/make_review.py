@@ -112,17 +112,17 @@ def shtext(xy, t, f, fill):
     ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill, stroke_width=4 if fill == BLUE else 0, stroke_fill=(255, 255, 255))
 # sized to fill the dead space under the sign (Drew 12-25): name stretched to ~880 px wide
 size = 140; nf = font(size, 700, True)
-while ImageDraw.Draw(img).textlength(R["name"], font=nf) > 880: size -= 2; nf = font(size, 700, True)
-shtext((940, 1300), f"{R['rating']}/10", font(260, 750), BLUE)
-shtext((940, 1375), R["name"], nf, BLUE)
-shtext((940, 1445), c["when"], font(54, 500), (245, 248, 255))
-if R.get("price"): shtext((940, 1510), R["price"], font(54, 500), (245, 248, 255))
+while ImageDraw.Draw(img).textlength(R["name"], font=nf) > 960: size -= 2; nf = font(size, 700, True)
+shtext((1020, 1640), f"{R['rating']}/10", font(260, 750), BLUE)
+shtext((1020, 1715), R["name"], nf, BLUE)
+shtext((1020, 1785), c["when"], font(54, 500), (245, 248, 255))
+if R.get("price"): shtext((1020, 1850), R["price"], font(54, 500), (245, 248, 255))
 save(img)
 # dishes
 for s in R["dishes"]:
     img = cover(s["photo"], s.get("offset"), s.get("dy", 0)); TAKEN.clear()
     for b in s.get("blocks", [s]):
-        block(img, b["x"], b["y"], b["w"], [(f"{e['name']} ({e['score']}/10)", e["notes"]) for e in b["items"]], scale=b.get("scale", 1.0))
+        block(img, b["x"], b["y"], b["w"], [(f"{e['name']} ({e['score']}/10)", e["notes"]) for e in b["items"]], scale=b.get("scale", 1.0), auto=b.get("auto", True))
     save(img)
 # service + ambiance
 s = R["service"]; img = cover(s["photo"], s.get("offset"))
@@ -131,9 +131,8 @@ block(img, 100, 300, 840, [("service", s["service"]), ("ambiance", s["ambiance"]
 for m in R["menu"]:
     img = fit(m); save(img)
 # map + verdict
-v = R["verdict"]   # map shrunk into the lower part so the verdict sits on plain dark space above it
-img = Image.new("RGB", (W, H), (14, 18, 26)); m = Image.open(v["map"]).convert("RGB")
-sc = min(960 / m.width, 1080 / m.height); m = m.resize((round(m.width * sc), round(m.height * sc)), Image.LANCZOS)
-img.paste(m, ((W - m.width) // 2, 560)); TAKEN.clear()
-block(img, 100, 250, 840, [(v["headline"], v["notes"])], auto=False); save(img)
+v = R["verdict"]   # map fills the whole slide (no black bars, Drew 12-26); verdict goes in its calmest area
+img = cover(v["map"]); TAKEN.clear()
+block(img, 60, 240, 540, [(v["headline"], v["notes"])], scale=0.75, auto=False)   # dark empty blocks above Engineer Rd, clear of the pin
+save(img)
 print("wrote", n, "slides to", out)
