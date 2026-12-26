@@ -22,7 +22,7 @@ def enhance(im):
 def cover(path, offset=None, dy=0):
     """dy > 0: zoom in slightly and show the top of the photo, so the food sits lower and real table space opens above it.
     No blurred bands: every pixel is the actual photo."""
-    im = enhance(Image.open(path).convert("RGB")); s = max(W / im.width, (H + dy) / im.height)
+    im = Image.open(path).convert("RGB"); s = max(W / im.width, (H + dy) / im.height)   # no grading: original quality (Drew 12-26)
     im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     ox = (im.width - W) // 2 if offset is None else min(offset, im.width - W)
     oy = 0 if dy else (im.height - H) // 2
@@ -100,7 +100,7 @@ def title(img, txt, y, size=120):
 R = json.load(open(sys.argv[1])); out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 n = 0
 def save(img):
-    global n; n += 1; img.save(out / f"{n:02d}.jpg", quality=93)
+    global n; n += 1; img.save(out / f"{n:02d}.jpg", quality=98, subsampling=0)
 
 # 1 cover
 c = R["cover"]; img = cover(c["photo"], c.get("offset"))

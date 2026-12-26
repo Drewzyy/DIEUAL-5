@@ -188,33 +188,13 @@
    ]
   },
   {
-   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/3.jpg",
-   "blocks": [
-    {
-     "x": 100,
-     "y": 300,
-     "w": 800,
-     "scale": 1.0,
-     "items": [
-      {
-       "name": "Truffle & Pork Xiao Long Bao",
-       "score": 3,
-       "notes": [
-        "no truffle flavor at all"
-       ]
-      }
-     ]
-    }
-   ]
-  },
-  {
    "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/7.jpg",
    "blocks": [
     {
      "x": 60,
-     "y": 820,
+     "y": 560,
      "w": 330,
-     "scale": 0.75,
+     "scale": 0.65,
      "items": [
       {
        "name": "BBQ Pork Buns",
@@ -224,13 +204,14 @@
         "pretty sweet"
        ]
       }
-     ]
+     ],
+     "auto": false
     },
     {
-     "x": 640,
-     "y": 420,
-     "w": 300,
-     "scale": 0.75,
+     "x": 830,
+     "y": 1060,
+     "w": 230,
+     "scale": 0.6,
      "items": [
       {
        "name": "Crab & Pork Xiao Long Bao",
@@ -239,13 +220,14 @@
         "really strong crab flavor"
        ]
       }
-     ]
+     ],
+     "auto": false
     },
     {
-     "x": 100,
-     "y": 1150,
+     "x": 60,
+     "y": 1120,
      "w": 300,
-     "scale": 0.75,
+     "scale": 0.65,
      "items": [
       {
        "name": "Pork Xiao Long Bao",
@@ -254,7 +236,24 @@
         "came out extremely hot"
        ]
       }
-     ]
+     ],
+     "auto": false
+    },
+    {
+     "x": 300,
+     "y": 410,
+     "w": 440,
+     "scale": 0.65,
+     "items": [
+      {
+       "name": "Truffle & Pork Xiao Long Bao",
+       "score": 3,
+       "notes": [
+        "no truffle flavor at all"
+       ]
+      }
+     ],
+     "auto": false
     }
    ]
   },
