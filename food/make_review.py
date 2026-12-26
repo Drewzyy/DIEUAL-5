@@ -145,19 +145,24 @@ block(img, 60, 240, 540, [(v["headline"], v["notes"])], scale=0.75, auto=False) 
 save(img)
 # final verdict scale (Drew 12-26): X guy = no, 67 = maybe, thumbs up = for sure. Picked row full colour, others faded.
 if R.get("final"):
-    F = R["final"]; img = Image.new("RGB", (W, H), (232, 240, 255)); d = ImageDraw.Draw(img)
-    tf = cover_font(96); d.text((W / 2, 250), "FINAL VERDICT", font=tf, anchor="mt", fill=BLUE)
-    top, rowh = 400, 270
+    # full-bleed: three photo columns fill the slide under the title; short labels at each column top (inside safe box)
+    F = R["final"]; img = Image.new("RGB", (W, H), BLUE); d = ImageDraw.Draw(img)
+    d.text((W / 2, 240), "FINAL VERDICT", font=cover_font(96), anchor="mt", fill=(255, 255, 255))
+    d.text((W / 2, 350), "coming back?", font=font(56), anchor="mt", fill=(255, 255, 255))
+    top = 440; cw = W // 3
     for i, (key, path, label) in enumerate(F["rows"]):
-        y = top + i * (rowh + 20); im = Image.open(path).convert("RGB")
-        s2 = rowh / im.height; im = im.resize((round(im.width * s2), rowh), Image.LANCZOS)
-        if im.width > 330: ox = (im.width - 330) // 2; im = im.crop((ox, 0, ox + 330, rowh))
+        x = i * cw; im = Image.open(path).convert("RGB"); hh = H - top
+        if key == "yes":   # emoji has a white background: show it whole on white so it reads as a thumbs up
+            e = im.resize((cw, round(im.height * cw / im.width)), Image.LANCZOS); im = Image.new("RGB", (cw, hh), (255, 255, 255)); im.paste(e, (0, (hh - e.height) // 2))
+        sc = max(cw / im.width, hh / im.height); im = im.resize((round(im.width * sc), round(im.height * sc)), Image.LANCZOS)
+        fx = {"yes": 0.22}.get(key, 0.5); ox = int((im.width - cw) * fx); im = im.crop((ox, 0, ox + cw, hh))   # emoji: frame the thumb
         on = key == F["pick"]
-        if not on: im = Image.blend(im, Image.new("RGB", im.size, (232, 240, 255)), 0.6)
-        img.paste(im, (80, y)); d = ImageDraw.Draw(img)
-        lf = font(80 if on else 62); col = BLUE if on else (150, 160, 180)
-        words = label.split(); lines = [label] if d.textlength(label, font=lf) < 540 else [" ".join(words[:len(words)//2+1]), " ".join(words[len(words)//2+1:])]
-        for j, t in enumerate(lines): d.text((440, y + rowh / 2 + (j - (len(lines) - 1) / 2) * lf.size * 1.1), t, font=lf, anchor="lm", fill=col)
-        if on: d.rounded_rectangle((60, y - 14, 1000, y + rowh + 14), 28, outline=BLUE, width=8)
+        if not on: im = Image.blend(ImageOps.grayscale(im).convert("RGB"), Image.new("RGB", im.size, (255, 255, 255)), 0.4)
+        img.paste(im, (x, top)); d = ImageDraw.Draw(img)
+        lf = cover_font(62, 900); lines = label.split()
+        for j, t in enumerate(lines):
+            ty = top + 30 + j * 72; tx = min(x + cw / 2, 940 - d.textlength(t, font=lf) / 2)
+            d.text((tx, ty), t, font=lf, anchor="mt", fill=BLUE if on else (240, 240, 240), stroke_width=6, stroke_fill=(255, 255, 255) if on else (50, 50, 50))
+        if on: d.rectangle((x, top, x + cw - 1, H - 1), outline=(255, 255, 255), width=12)
     save(img)
 print("wrote", n, "slides to", out)
