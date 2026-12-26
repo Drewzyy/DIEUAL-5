@@ -143,4 +143,21 @@ v = R["verdict"]   # map fills the whole slide (no black bars, Drew 12-26); verd
 img = cover(v["map"]); TAKEN.clear()
 block(img, 60, 240, 540, [(v["headline"], v["notes"])], scale=0.75, auto=False)   # dark empty blocks above Engineer Rd, clear of the pin
 save(img)
+# final verdict scale (Drew 12-26): X guy = no, 67 = maybe, thumbs up = for sure. Picked row full colour, others faded.
+if R.get("final"):
+    F = R["final"]; img = Image.new("RGB", (W, H), (232, 240, 255)); d = ImageDraw.Draw(img)
+    tf = cover_font(96); d.text((W / 2, 250), "FINAL VERDICT", font=tf, anchor="mt", fill=BLUE)
+    top, rowh = 400, 270
+    for i, (key, path, label) in enumerate(F["rows"]):
+        y = top + i * (rowh + 20); im = Image.open(path).convert("RGB")
+        s2 = rowh / im.height; im = im.resize((round(im.width * s2), rowh), Image.LANCZOS)
+        if im.width > 330: ox = (im.width - 330) // 2; im = im.crop((ox, 0, ox + 330, rowh))
+        on = key == F["pick"]
+        if not on: im = Image.blend(im, Image.new("RGB", im.size, (232, 240, 255)), 0.6)
+        img.paste(im, (80, y)); d = ImageDraw.Draw(img)
+        lf = font(80 if on else 62); col = BLUE if on else (150, 160, 180)
+        words = label.split(); lines = [label] if d.textlength(label, font=lf) < 540 else [" ".join(words[:len(words)//2+1]), " ".join(words[len(words)//2+1:])]
+        for j, t in enumerate(lines): d.text((440, y + rowh / 2 + (j - (len(lines) - 1) / 2) * lf.size * 1.1), t, font=lf, anchor="lm", fill=col)
+        if on: d.rounded_rectangle((60, y - 14, 1000, y + rowh + 14), 28, outline=BLUE, width=8)
+    save(img)
 print("wrote", n, "slides to", out)

@@ -326,5 +326,25 @@
    "only worth it AYCE if you eat a lot, otherwise it's about the same as ordering regular"
   ]
  },
- "price": "$37.99 weekend \u00b7 $34.99 weekday"
+ "price": "$37.99 weekend \u00b7 $34.99 weekday",
+ "final": {
+  "pick": "maybe",
+  "rows": [
+   [
+    "no",
+    "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/13.jpg",
+    "not coming back"
+   ],
+   [
+    "maybe",
+    "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/12.jpg",
+    "maybe"
+   ],
+   [
+    "yes",
+    "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/11.jpg",
+    "for sure coming back"
+   ]
+  ]
+ }
 }
