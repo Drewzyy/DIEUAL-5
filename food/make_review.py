@@ -8,8 +8,9 @@ W, H = 1080, 1920
 BLUE = (30, 96, 235)   # deep blue (Drew 12-26)
 FD = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("/tmp/claude-0/s/090957995124/scratchpad/fonts")
 def font(size, wght=600, italic=False):
-    f = ImageFont.truetype(str(FD / ("Fraunces-Italic.ttf" if italic else "Fraunces.ttf")), size)
-    f.set_variation_by_axes([72, wght, 50, 0]); return f
+    # Shantell Sans (free OFL): closest free match to "Organic Hand" (paid, Studio Funshop). Max informality = hand-drawn marker look.
+    f = ImageFont.truetype(str(FD / "Shantell.ttf"), size)
+    f.set_variation_by_axes([min(800, max(300, wght + (100 if italic else 0))), 100, 0, 0]); return f
 
 from PIL import ImageEnhance, ImageOps
 def enhance(im):

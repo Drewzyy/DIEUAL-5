@@ -115,10 +115,10 @@
    "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/5.jpg",
    "blocks": [
     {
-     "x": 380,
-     "y": 560,
-     "w": 300,
-     "scale": 0.7,
+     "x": 30,
+     "y": 790,
+     "w": 290,
+     "scale": 0.62,
      "items": [
       {
        "name": "Sweet & Sour Baby Back Ribs",
@@ -127,13 +127,14 @@
         "sweet, a little dry"
        ]
       }
-     ]
+     ],
+     "auto": false
     },
     {
-     "x": 760,
-     "y": 560,
-     "w": 300,
-     "scale": 0.7,
+     "x": 570,
+     "y": 720,
+     "w": 330,
+     "scale": 0.62,
      "items": [
       {
        "name": "Cucumber Salad",
@@ -142,39 +143,42 @@
         "just cucumber, a little acidity"
        ]
       }
-     ]
+     ],
+     "auto": false
     },
     {
-     "x": 560,
-     "y": 1250,
-     "w": 300,
-     "scale": 0.7,
+     "x": 640,
+     "y": 1080,
+     "w": 380,
+     "scale": 0.62,
      "items": [
       {
        "name": "Egg Drop Soup",
        "score": 3,
        "notes": []
       }
-     ]
+     ],
+     "auto": false
     },
     {
-     "x": 700,
-     "y": 1250,
-     "w": 300,
-     "scale": 0.7,
+     "x": 640,
+     "y": 1640,
+     "w": 400,
+     "scale": 0.62,
      "items": [
       {
        "name": "Garlic String Beans",
        "score": 6,
        "notes": []
       }
-     ]
+     ],
+     "auto": false
     },
     {
-     "x": 60,
-     "y": 1250,
-     "w": 320,
-     "scale": 0.7,
+     "x": 40,
+     "y": 1450,
+     "w": 380,
+     "scale": 0.62,
      "items": [
       {
        "name": "Pan Fried Dumplings",
@@ -183,7 +187,8 @@
         "pretty regular"
        ]
       }
-     ]
+     ],
+     "auto": false
     }
    ]
   },
@@ -258,6 +263,27 @@
    ]
   },
   {
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/3.jpg",
+   "blocks": [
+    {
+     "x": 100,
+     "y": 330,
+     "w": 820,
+     "scale": 1.0,
+     "items": [
+      {
+       "name": "Chocolate Xiao Long Bao",
+       "score": 6,
+       "notes": [
+        "kinda mid, chocolate wasn't fully melted"
+       ]
+      }
+     ],
+     "auto": false
+    }
+   ]
+  },
+  {
    "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/4.jpg",
    "blocks": [
     {
@@ -274,23 +300,6 @@
        ]
       }
      ]
-    },
-    {
-     "x": 60,
-     "y": 1560,
-     "w": 900,
-     "scale": 0.8,
-     "items": [
-      {
-       "name": "Chocolate Xiao Long Bao",
-       "score": 6,
-       "notes": [
-        "not pictured",
-        "kinda mid, chocolate wasn't fully melted"
-       ]
-      }
-     ],
-     "auto": false
     }
    ]
   }
