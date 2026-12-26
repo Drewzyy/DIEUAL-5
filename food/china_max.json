@@ -118,7 +118,7 @@
      "x": 30,
      "y": 720,
      "w": 290,
-     "scale": 0.62,
+     "scale": 0.5,
      "items": [
       {
        "name": "Sweet & Sour Baby Back Ribs",
@@ -134,7 +134,7 @@
      "x": 570,
      "y": 720,
      "w": 330,
-     "scale": 0.62,
+     "scale": 0.5,
      "items": [
       {
        "name": "Cucumber Salad",
@@ -150,7 +150,7 @@
      "x": 640,
      "y": 1060,
      "w": 380,
-     "scale": 0.62,
+     "scale": 0.5,
      "items": [
       {
        "name": "Egg Drop Soup",
@@ -164,7 +164,7 @@
      "x": 640,
      "y": 1180,
      "w": 280,
-     "scale": 0.62,
+     "scale": 0.5,
      "items": [
       {
        "name": "Garlic String Beans",
@@ -178,7 +178,7 @@
      "x": 40,
      "y": 975,
      "w": 380,
-     "scale": 0.62,
+     "scale": 0.5,
      "items": [
       {
        "name": "Pan Fried Dumplings",
@@ -199,7 +199,7 @@
      "x": 60,
      "y": 560,
      "w": 330,
-     "scale": 0.65,
+     "scale": 0.5,
      "items": [
       {
        "name": "BBQ Pork Buns",
@@ -216,7 +216,7 @@
      "x": 830,
      "y": 1060,
      "w": 230,
-     "scale": 0.6,
+     "scale": 0.5,
      "items": [
       {
        "name": "Crab & Pork Xiao Long Bao",
@@ -232,7 +232,7 @@
      "x": 60,
      "y": 1120,
      "w": 300,
-     "scale": 0.65,
+     "scale": 0.5,
      "items": [
       {
        "name": "Pork Xiao Long Bao",
@@ -248,7 +248,7 @@
      "x": 300,
      "y": 410,
      "w": 440,
-     "scale": 0.65,
+     "scale": 0.5,
      "items": [
       {
        "name": "Truffle & Pork Xiao Long Bao",

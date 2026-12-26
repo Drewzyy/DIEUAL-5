@@ -67,7 +67,7 @@ def find_spot(ii, w, h, near, radius=260):
     return best
 def block(img, x, y, w, entries, panel=False, scale=1.0, auto=True):   # no backing bubble (Drew 12-25)
     """entries: list of (title, [bullets]). Draws a soft dark panel then blue text. Returns bottom y."""
-    d = ImageDraw.Draw(img); scale *= 1.35; ft, fb = font(round(52 * scale), 700), font(round(38 * scale), 500)
+    d = ImageDraw.Draw(img); scale *= 1.7; ft, fb = font(round(52 * scale), 700), font(round(38 * scale), 500)
     TH, BH, GAP = round(64 * scale), round(50 * scale), round(26 * scale)
     lines = []
     for i, (t, bl) in enumerate(entries):
@@ -116,17 +116,15 @@ def shtext(xy, t, f, fill):
     ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill, stroke_width=max(3, f.size // 30), stroke_fill=(255, 255, 255))
 # sized to fill the dead space under the sign (Drew 12-25): name stretched to ~880 px wide
 # cover text: all blue, bottom-right of the TikTok safe box so buttons/caption don't block it (Drew 12-26)
-# rating on its own, a gap, then the big short name, then the rest (Drew 12-26)
-words = R["name"].upper().split(); big, rest = " ".join(words[:2]), " ".join(words[2:])
-size = 130; nf = cover_font(size)
-while ImageDraw.Draw(img).textlength(big, font=nf) > 880: size -= 2; nf = cover_font(size)
-ss = 44; small = cover_font(ss, 850)
-while max(ImageDraw.Draw(img).textlength(t, font=small) for t in (rest, c["when"], R.get("price", ""))) > 880: ss -= 1; small = cover_font(ss, 850)
-shtext((940, 945), f"{R['rating']}/10", cover_font(150), BLUE)
-shtext((940, 1085), big, nf, BLUE)
-if rest: shtext((940, 1137), rest, small, BLUE)
-shtext((940, 1193), c["when"], small, BLUE)
-if R.get("price"): shtext((940, 1248), R["price"], small, BLUE)
+# cover (Drew 12-26): no place name (the sign already says it). Rating alone, big, in the sky top-right inside
+# the TikTok safe box; day/wait/price small at bottom right.
+rs = 400; rf = cover_font(rs)
+while ImageDraw.Draw(img).textlength(f"{R['rating']}/10", font=rf) > 640: rs -= 4; rf = cover_font(rs)
+shtext((940, 230 + int(rs * 0.75)), f"{R['rating']}/10", rf, BLUE)
+ss = 56; small = cover_font(ss, 850)
+while max(ImageDraw.Draw(img).textlength(t, font=small) for t in (c["when"], R.get("price", ""))) > 880: ss -= 1; small = cover_font(ss, 850)
+shtext((940, 1185), c["when"], small, BLUE)
+if R.get("price"): shtext((940, 1245), R["price"], small, BLUE)
 save(img)
 # dishes
 for s in R["dishes"]:
