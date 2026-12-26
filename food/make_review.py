@@ -7,10 +7,13 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H = 1080, 1920
 BLUE = (30, 96, 235)   # deep blue (Drew 12-26)
 FD = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("/tmp/claude-0/s/090957995124/scratchpad/fonts")
-def font(size, wght=600, italic=False):
-    # Shantell Sans (free OFL): closest free match to "Organic Hand" (paid, Studio Funshop). Max informality = hand-drawn marker look.
-    f = ImageFont.truetype(str(FD / "Shantell.ttf"), size)
-    f.set_variation_by_axes([min(800, max(300, wght + (100 if italic else 0))), 100, 0, 0]); return f
+FONTS = Path(__file__).parent / "fonts"
+def font(size, wght=700, italic=False):
+    """Slide text: Inter Bold, a free Helvetica-Bold lookalike (Drew 12-26: easy to read)."""
+    f = ImageFont.truetype(str(FONTS / "Inter.ttf"), size); f.set_variation_by_axes([32, max(wght, 700)]); return f
+def cover_font(size, wght=900):
+    """Cover: Archivo at max width + black weight, closest free match to the "PRINT READABILITY" poster type."""
+    f = ImageFont.truetype(str(FONTS / "Archivo.ttf"), size); f.set_variation_by_axes([wght, 125]); return f
 
 from PIL import ImageEnhance, ImageOps
 def enhance(im):
@@ -89,7 +92,7 @@ def block(img, x, y, w, entries, panel=False, scale=1.0, auto=True):   # no back
         f = ft if k == "t" else fb
         sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text((x, cy + 2), l, font=f, fill=(0, 0, 0, 200), stroke_width=4, stroke_fill=(0, 0, 0, 200))
         img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(4))).convert("RGB")); d = ImageDraw.Draw(img)
-        d.text((x, cy), l, font=f, fill=BLUE if k == "t" else (245, 248, 255), stroke_width=3 if k == "t" else 0, stroke_fill=(255, 255, 255))
+        d.text((x, cy), l, font=f, fill=(255, 255, 255), stroke_width=5 if k == "t" else 4, stroke_fill=(0, 0, 0))
         cy += TH if k == "t" else BH
     return cy
 
@@ -110,14 +113,17 @@ d = ImageDraw.Draw(img)
 def shtext(xy, t, f, fill):
     sh = Image.new("RGBA", (W, H)); ImageDraw.Draw(sh).text(xy, t, font=f, anchor="rs", fill=(0, 0, 0, 210), stroke_width=5, stroke_fill=(0, 0, 0, 210))
     img.paste(Image.alpha_composite(img.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(5))).convert("RGB"))
-    ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill, stroke_width=4 if fill == BLUE else 0, stroke_fill=(255, 255, 255))
+    ImageDraw.Draw(img).text(xy, t, font=f, anchor="rs", fill=fill, stroke_width=max(3, f.size // 30), stroke_fill=(255, 255, 255))
 # sized to fill the dead space under the sign (Drew 12-25): name stretched to ~880 px wide
-size = 140; nf = font(size, 700, True)
-while ImageDraw.Draw(img).textlength(R["name"], font=nf) > 960: size -= 2; nf = font(size, 700, True)
-shtext((1020, 1640), f"{R['rating']}/10", font(260, 750), BLUE)
-shtext((1020, 1715), R["name"], nf, BLUE)
-shtext((1020, 1785), c["when"], font(54, 500), (245, 248, 255))
-if R.get("price"): shtext((1020, 1850), R["price"], font(54, 500), (245, 248, 255))
+# cover text: all blue, bottom-right of the TikTok safe box so buttons/caption don't block it (Drew 12-26)
+name = R["name"].upper(); size = 120; nf = cover_font(size)
+while ImageDraw.Draw(img).textlength(name, font=nf) > 880: size -= 2; nf = cover_font(size)
+ss = 46; small = cover_font(ss, 850)
+while max(ImageDraw.Draw(img).textlength(t, font=small) for t in (c["when"], R.get("price", ""))) > 880: ss -= 1; small = cover_font(ss, 850)
+shtext((940, 1040), f"{R['rating']}/10", cover_font(230), BLUE)
+shtext((940, 1130), name, nf, BLUE)
+shtext((940, 1190), c["when"], small, BLUE)
+if R.get("price"): shtext((940, 1245), R["price"], small, BLUE)
 save(img)
 # dishes
 for s in R["dishes"]:
