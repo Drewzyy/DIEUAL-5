@@ -4,11 +4,11 @@ const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light
   const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: ink, lineLimit: 1, ...o }), pill = (label, color, { icon, font = 15, ...o }) => HStack({ spacing: 6, clip: "capsule", ...o }, icon ? Icon(icon, { font: 17, weight: "semibold", color }) : null, t(label, font, "semibold", { color, padding: { trailing: icon ? 4 : 0 } }));
   return { ground, well, ink, gray, accent, muted, t, second: (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o }),
     main: (label, action, args, o) => Button({ action, args, hidden: o?.hidden }, pill(label, ground, { height: 40, padding: { horizontal: 16 }, background: ink, ...o, hidden: undefined })),
-    quiet: (label, action, args, o) => Button({ action, args, hidden: o?.hidden }, pill(label, ink, { height: 32, padding: { horizontal: 12 }, border: { color: { color: ink, opacity: 0.2 }, width: 1 }, ...o, hidden: undefined })),
+    quiet: (label, action, args, o) => Button({ action, args, hidden: o?.hidden }, pill(label, ink, { height: 32, padding: { horizontal: 12 }, background: well, border: { color: { color: ink, opacity: 0.2 }, width: 1 }, ...o, hidden: undefined })),
     round: (icon, label, action, args, o) => Button({ action, args, hidden: o?.hidden }, Icon(icon, { label, font: 17, color: gray, width: 32, height: 32, ...o, hidden: undefined })),
     hero: (label, value, font = 34, o = {}) => VStack({ align: "leading", spacing: 2 }, t(label, 15, "regular", { color: gray }), t(value, font, "bold", { contentTransition: "numericText", accentable: true, ...o })),
     box: (o, ...kids) => VStack({ align: "leading", spacing: 6, padding: 12, background: well, cornerRadius: 16, ...o }, kids),
-    root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, ...FULL } }; };
+    root: { lineGap: 3, padding: 20, ...FULL } }; };
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
 const FORMATS = new Map(), formatOf = (locale, options) => { const key = locale + JSON.stringify(options); if (!FORMATS.has(key)) FORMATS.set(key, new Intl.DateTimeFormat(locale, options)); return FORMATS.get(key); };
@@ -44,11 +44,13 @@ const dueNow = ctx => { const n = minuteOf(ctx), list = tasksFor(ctx); return [.
 const statusOf = (ctx, x) => { const n = minuteOf(ctx); return isOff(ctx) ? "off" : n < startOf(ctx, x) ? "early" : n < endAt(ctx, x) ? "on" : "late"; };
 
 const P = (light, dark) => ({ light, dark }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
-const S = system({ ground: P("#DCC3A1", "#1E1F22"), well: P("#CDAF88", "#2C2D31"), ink: P("#2B1C0E", "#F2EEE8"), gray: P("#2B1C0EBF", "#F2EEE8B8"), accent: P("#6B3A10", "#D9B48A"), muted: P("#2B1C0EB8", "#F2EEE89E") });
+// Black and white over the night skyline photo.
+const BG = "https://images.pexels.com/photos/14185604/pexels-photo-14185604.jpeg";
+const S = system({ ground: P("#0E0E10", "#0E0E10"), well: P("#000000A6", "#000000A6"), ink: P("#FFFFFF", "#FFFFFF"), gray: P("#FFFFFFC7", "#FFFFFFC7"), accent: P("#FFFFFF", "#FFFFFF"), muted: P("#FFFFFFA6", "#FFFFFFA6") });
 const { t, second, main, quiet, round, hero, box } = S;
 
 const today = ctx => dayOf(ctx.now, ctx.timeZone);
-const GREEN = P("#1E7B34", "#5CC06A");
+const GREEN = P("#5CC06A", "#5CC06A");
 const tasksOn = d => TASKS.filter(x => x[0] !== "fl2" || d <= dayAt(2026, 12, 31));
 const allDone = (ctx, d) => { const t = (ctx.state.log[d] ?? { t: [] }).t; return tasksOn(d).every(x => t.includes(x[0])); };
 const streak = (markOf, today) => { if (markOf(today) === false) return 0; let n = 0; for (let day = markOf(today) ? today : today - 1; markOf(day) && n < 3660; day--) n++; return n; };
@@ -122,7 +124,7 @@ function now(ctx, m, small) {
   const goal = charts ? (m.work ? Math.ceil((m.left + m.today) / m.work) : m.left + m.today) : 0;
   const sub = small ? (charts ? m.today + " of " + goal + " today" : count(rest.length, "task") + " after") : behind ? "Due now: " + nameOf(should, m) : charts ? m.today + " of " + goal + " today, " + count(m.work, "day") + " left" : rest[0] ? "Next: " + nameOf(rest[0], m) : cur ? "Last task today" : "MCAT in " + count(mcatDays(ctx), "day");
   const buttons = h => { return HStack({ spacing: 8 }, charts ? main(small || st === "late" ? "Add 1" : "Add 1 chart", "add", { n: 1 }, { height: h, maxWidth: "infinity" })
-      : main("Done", "toggle", { id: cur?.[0] ?? "none" }, { icon: small ? undefined : "check", height: h, maxWidth: "infinity", hidden: !cur }),
+      : cur ? main("Done", "toggle", { id: cur[0] }, { icon: small ? undefined : "check", height: h, maxWidth: "infinity" }) : HStack({ height: h, maxWidth: "infinity" }, t("Day complete", 15, "semibold", { color: GREEN })),
     small || !charts ? null : quiet("Done", "finishCharts", {}, { height: h, width: 76 }), small || st !== "late" ? null : round("clock-clockwise", "Shift the plan to start now", "shift", {}), small ? null : mic(), undoRound(ctx)); };
   const tasks = tasksFor(ctx), frac = charts ? m.frac : (tasks.length - rest.length - (cur ? 1 : 0)) / tasks.length;
   return { head, sub, buttons, frac, rest };
@@ -163,6 +165,12 @@ widget = {
     toggle(ctx, a) { if (!a?.id || a.id === "none") return; const d = today(ctx), e = { t: [], ...dayLog(ctx, d) }; e.t = e.t.includes(a.id) ? e.t.filter(x => x !== a.id) : [...e.t, a.id]; ctx.state.log = { ...ctx.state.log, [d]: e }; },
   },
   render(ctx) {
+    return ZStack({ align: "topLeading", fullBleed: true, containerBackground: { linear: [S.ground, S.ground] }, tint: S.accent, color: S.ink },
+      Image(BG, { mode: "fill", width: ctx.width, height: ctx.height, label: "Night city skyline" }),
+      Rectangle({ fill: { color: "#000000", opacity: 0.5 }, width: ctx.width, height: ctx.height }),
+      widget.face(ctx));
+  },
+  face(ctx) {
     const f = ctx.family, m = mission(ctx), root = { ...S.root, align: "leading", spacing: 0 }, w = ctx.width - 40;
     if (f === "small") { const x = now(ctx, m, true);
       return VStack(root, x.head, Text(x.sub, { font: 13, color: S.gray, lineLimit: 1, padding: { top: 4 } }), Spacer({ minLength: 4 }), HStack({ margin: { horizontal: -4, bottom: -4 } }, x.buttons(36))); }
