@@ -42,11 +42,13 @@ Current version is an early build. See DEVELOPMENT_STATUS.md for what works toda
 
 Reviews save automatically, encrypted with a key kept on your Mac. Keep your Mac login password, screen lock and FileVault on, since anyone who can log into your Mac account can open the app. Pasted chart text is never saved.
 
+## Practice
+
+In **Chart Review > Training**, click **Start practice**. It opens a made-up patient, so you can learn the review steps without Epic or REDCap.
+
 ## Auto-find in Epic
 
-In **Training Center > Navigation routes**, add a route (for example Labs). For each tab or link you would click, type its text exactly as on screen, click **Find on screen and add**, then click it yourself in Epic. Tick **Approved to run**. In Review, pick the route and click **Auto-find in Epic**. An orange edge and a TAKEOVER / STOP panel appear. Cmd+Shift+. or moving the mouse also stops it. ChartPilot never types in Epic and never clicks Sign, Order, Accept, Close or similar.
-
-Needs Accessibility on (System Settings > Privacy & Security > Accessibility). Run Citrix in a window on your main display, not full screen.
+Not available in the current app. The code that clicks through Epic is still in the repo, but no screen starts it. You open the chart in Epic yourself and ChartPilot reads what is on screen.
 
 ## After updating
 

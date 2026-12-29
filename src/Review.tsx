@@ -3,6 +3,7 @@ import { findCandidates, parseOcrOutput, Candidate } from "./core/extract";
 import { RuleSet, ranked } from "./core/learning";
 import { parseRegistry, patientVars } from "./core/registry";
 import type { RegCfg } from "./Pages";
+import { PracticeCase, gradePractice } from "./core/practice";
 import { readScreen } from "./Auto";
 import { Dictionary, RedcapField } from "./core/redcap";
 import { visibility } from "./core/branching";
@@ -29,12 +30,13 @@ async function capture(mode: "region" | "screen", onlyIfChanged: boolean): Promi
   return invoke<string>("capture_text", { mode, onlyIfChanged });
 }
 
-export default function Review({ dict, study, setStudy, r, setR, rules, learn, log, registry }: { dict: Dictionary | null; study: Study; setStudy: (s: Study) => void; r: ReviewState; setR: (f: (r: ReviewState) => ReviewState) => void;
-  rules: RuleSet; learn: (variable: string, location: string, term: string) => void; log: (what: string) => void; registry?: RegCfg }) {
+export default function Review({ dict, study, setStudy, r, setR, rules, learn, log, registry, practice }: { dict: Dictionary | null; study: Study; setStudy: (s: Study) => void; r: ReviewState; setR: (f: (r: ReviewState) => ReviewState) => void;
+  rules: RuleSet; learn: (variable: string, location: string, term: string) => void; log: (what: string) => void; registry?: RegCfg; practice?: PracticeCase }) {
   const e = r.entries, form = r.form;
   const setForm = (form: string) => setR((x) => ({ ...x, form }));
   const [sel, setSel] = useState("");
-  const [chart, setChart] = useState("");
+  const [chart, setChart] = useState(practice?.chart ?? "");
+  const [graded, setGraded] = useState(false);
   const [where, setWhere] = useState(""); // where the user is in Epic, e.g. "Results Review > Labs"
   const [watch, setWatch] = useState(false), [scanMsg, setScanMsg] = useState(""), [extra, setExtra] = useState("");
   const watchRef = useRef(false);
@@ -155,6 +157,13 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
       </div>
     </div>
     <p className="muted small">Rules: {study.name}. {done}/{shown.length} fields resolved. Saved encrypted on this Mac as you type. Screen text is never saved.</p>
+    {practice && (() => { const g = gradePractice(practice, e); return <div className="card">
+      <h3>Practice patient. Nothing here is real.</h3>
+      <div className="small">{practice.lesson}</div>
+      <ol className="small"><li>Click a field on the left.</li><li>On the right, read the line it found and click <b>Use</b>.</li><li>If the chart doesn't have it, click <b>not found</b> on the field.</li><li>Lines with a "no" in them come in as <b>unverified</b>. If the answer is right, click <b>populated</b> to confirm it.</li></ol>
+      <div className="row" style={{ margin: 0 }}><button className="primary" onClick={() => setGraded(true)}>Check my answers</button>
+        {graded && <span className={g.right === g.total ? "ok" : "warn"}>{g.right} of {g.total} right.{g.wrong.length ? ` Look again: ${g.wrong.map(pretty).join(", ")}.` : ""}{g.empty.length ? ` Not answered: ${g.empty.map(pretty).join(", ")}.` : ""}</span>}</div>
+    </div>; })()}
     <div className="tabs">{(["fields", "transfusion", "report"] as const).map((t) => <button key={t} className={t === tab ? "nav on" : "nav"} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
 
     {tab === "fields" && <div className="split">

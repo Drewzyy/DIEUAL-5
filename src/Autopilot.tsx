@@ -48,21 +48,36 @@ export const planFrom = (study: string, r: ReviewState) => ({
   values: Object.fromEntries(Object.entries(r.entries).filter(([, e]) => e.state === "POPULATED" && e.value !== "").map(([k, e]) => [k, e.value])),
 });
 
-export function AutopilotPanel({ study, r, report }: { study: string; r: ReviewState | null; report: FillReport | null }) {
-  const [msg, setMsg] = useState("");
+export function AutopilotPanel({ study, r, report, hasForm, practice, go }: { study: string; r: ReviewState | null; report: FillReport | null; hasForm: boolean; practice: boolean; go: (tab: "Reviews" | "REDCap form") => void }) {
+  const [msg, setMsg] = useState(""), [sent, setSent] = useState("");
   const plan = r ? planFrom(study, r) : null, n = plan ? Object.keys(plan.values).length : 0;
+  const now = plan ? JSON.stringify(plan) : "";
+  // The first thing still missing. The main button always does that thing, so it is never a dead button.
+  const next = practice ? { why: "This is a practice patient, so there is nothing to send to REDCap. Pick a real study at the top when you're ready.", label: "Back to practice", run: () => go("Reviews") }
+    : !hasForm ? { why: "This study has no REDCap form yet, so ChartPilot doesn't know which fields to fill.", label: "Add the REDCap form", run: () => go("REDCap form") }
+    : !r ? { why: "Open the patient's review first.", label: "Open a review", run: () => go("Reviews") }
+    : !n ? { why: `Record ${r.id} has no accepted values yet. Accept at least one field in the review.`, label: "Go to the review", run: () => go("Reviews") }
+    : null;
+  const send = async () => {
+    if (!("__TAURI_INTERNALS__" in window)) { setMsg("Not sent: this only works in the installed Mac app."); return; }
+    try { await bridgeSetPlan({ plan }); setSent(now); setMsg(""); } catch (e) { setMsg(`Not sent: ${e instanceof Error ? e.message : String(e)}`); }
+  };
+  const step = (done: boolean, text: string) => <li className={done ? "ok" : ""}>{done ? "Done: " : ""}{text}</li>;
   return <div className="card"><h3>REDCap autopilot</h3>
+    <p className="small">This fills your REDCap form in Chrome with values you already accepted. It doesn't click through Epic.</p>
     <ol className="small">
-      <li>Open the patient in Epic (Citrix). Use Read Epic in the review below to read the screen, and accept the values.</li>
-      <li>Click <b>Send to REDCap</b>.</li>
-      <li>In Chrome open the same record in REDCap, click the ChartPilot extension, then <b>Autopilot on this tab</b>. The page turns orange while it fills. Move the mouse or press any key to take over.</li>
-      <li>Questions that appear after an answer are filled as they show up. It never clicks Save: check the page and save it yourself.</li>
+      {step(hasForm, "Add the REDCap form")}
+      {step(!!r, r ? `Open a review (${r.id})` : "Open a review")}
+      {step(n > 0, `Accept values in the review (${n} so far)`)}
+      {step(!!sent && sent === now, "Send them to Chrome")}
+      <li>In Chrome, open the same record in REDCap, click the ChartPilot extension, then <b>Autopilot on this tab</b>. Check the page and save it yourself.</li>
     </ol>
+    {next && <div className="warn">{next.why}</div>}
     <div className="row">
-      <button className="primary" disabled={!n} onClick={async () => { try { await bridgeSetPlan({ plan }); setMsg(`Sent ${n} values for record ${plan!.record}.`); } catch (e) { setMsg(`Not sent: ${(e as Error).message}`); } }}>Send to REDCap ({n} values)</button>
-      <button onClick={async () => { await bridgeClearPlan().catch(() => {}); setMsg("Cleared."); }}>Clear</button>
-      {!r && <span className="muted small">Open a review first.</span>}
+      {next ? <button className="primary" onClick={next.run}>{next.label}</button> : <button className="primary" onClick={send}>Send {n} values to Chrome</button>}
+      <button onClick={async () => { try { await bridgeClearPlan(); setSent(""); setMsg("Cleared."); } catch (e) { setMsg(`Not cleared: ${e instanceof Error ? e.message : String(e)}`); } }}>Clear</button>
     </div>
+    {sent && (sent === now ? <div className="ok small">Sent. Now go to Chrome and do the last step.</div> : <div className="warn">The review changed since you sent it. Send again.</div>)}
     {msg && <div className="small">{msg}</div>}
     {report && <div className="small"><b>Last fill</b>: {report.filled?.length ?? 0} filled
       {!!report.mismatched?.length && <span className="err">, check: {report.mismatched.map(pretty).join(", ")}</span>}

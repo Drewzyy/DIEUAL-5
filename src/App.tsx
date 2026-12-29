@@ -19,6 +19,7 @@ import { parsePasted, mergeForm } from "./core/pasteform";
 import UpdateButton from "./Update";
 import { Training, Activity, RegistryPage, Obsidian, RegCfg } from "./Pages";
 import { Route } from "./core/navigate";
+import { PRACTICE, CASES, practiceDict } from "./core/practice";
 import { Onboarding, Step as OnbStep } from "./Onboarding";
 import { Tour, TourStep } from "./Tour";
 import { RuleSet, empty as emptyRules, propose, record } from "./core/learning";
@@ -136,6 +137,14 @@ export default function App() {
   const studyReviews = Object.entries(v.reviews).filter(([k]) => k.startsWith(v.active + "/")).map(([, r]) => r);
   const ensureStudy = (n: string) => setV((x) => ({ ...x, active: n, current: x.active === n ? x.current : "", studies: x.studies[n] ? x.studies : { ...x.studies, [n]: { dict: null, rules: exampleStudy } } }));
   const newStudy = () => { setAddingStudy(true); };
+  const startPractice = (id: string) => {
+    const k = `${PRACTICE}/${id}`;
+    setV((x) => { const dict = practiceDict(); return { ...x, active: PRACTICE, current: k, studies: { ...x.studies, [PRACTICE]: { ...(x.studies[PRACTICE] ?? { rules: exampleStudy }), dict } }, reviews: { ...x.reviews, [k]: newReview(id, dict.forms[0]) } }; });
+    setPage("Chart Review"); setTab("Reviews");
+  };
+  const practiceCard = <div className="card"><h3>Practice with a made-up patient</h3>
+    <p className="small">Learn the review steps on a fake chart, then check your answers. You don't need Epic, REDCap or a study. Starting one again clears your last try.</p>
+    <div className="row">{CASES.map((c, i) => <button key={c.id} className={i ? "" : "primary"} onClick={() => startPractice(c.id)}>{i ? "Harder patient" : "Start practice"}</button>)}</div></div>;
   const saveStudy = () => { const n = studyName.trim(); if (n) ensureStudy(n); setStudyName(""); setAddingStudy(false); };
   const setT = (f: (t: Tracker) => Tracker) => setV((x) => ({ ...x, tracker: f(x.tracker ?? emptyTracker()) }));
   const setConn = (c: ConnSettings) => setV((x) => ({ ...x, conn: { ...x.conn, ...c } }));
@@ -221,14 +230,17 @@ export default function App() {
         {page === "Chart Review" && <>
           <h1>Chart Review</h1>
           <div className="row">{(["Reviews", "REDCap form", "Registry", "Training", "Autopilot"] as ReviewTab[]).map((t) => <button key={t} data-tour={"tab-" + t} className={t === tab ? "pill on" : "pill"} onClick={() => setTab(t)}>{t}</button>)}</div>
-          {!v.active ? <div className="card">Pick or create a study at the top, or open a project and click Open chart review. <button className="primary" onClick={newStudy}>New study</button></div> : <>
+          {!v.active ? <>{tab === "Training" ? practiceCard : <div className="card"><h3>{tab} needs a study first</h3>
+            <p className="small">{tab === "Autopilot" ? "Autopilot types your accepted values into REDCap, so it needs a study with a REDCap form and a review." : "A study holds your REDCap fields, registry and reviews."} Pick or create one, or try the made-up patient to see how it works.</p>
+            <div className="row"><button className="primary" onClick={newStudy}>New study</button><button onClick={() => setTab("Training")}>Try a made-up patient</button></div></div>}</> : <>
             {tab === "Reviews" && (r ? <><button className="pill" onClick={() => setV((x) => ({ ...x, current: "" }))}>All reviews</button>
-              <Review key={v.current} dict={dict} study={cfg?.rules ?? exampleStudy} setStudy={(rules) => setCfg((c) => ({ ...c, rules }))} r={r} setR={setR} rules={rules} learn={learn} log={log} registry={cfg?.registry} /></>
+              <Review key={v.current} dict={dict} study={cfg?.rules ?? exampleStudy} setStudy={(rules) => setCfg((c) => ({ ...c, rules }))} r={r} setR={setR} rules={rules} learn={learn} log={log} registry={cfg?.registry} practice={v.active === PRACTICE ? CASES.find((c) => c.id === r.id) : undefined} /></>
               : <Reviews v={v} setV={setV} dict={dict} />)}
             {tab === "REDCap form" && <RedcapConfig dict={dict} setDict={(d) => setCfg((c) => ({ ...c, dict: d }))} />}
             {tab === "Registry" && <RegistryPage key={v.active} dict={dict} reviews={studyReviews} cfg={cfg?.registry ?? { path: "", idCol: "", map: {} }} setCfg={(registry) => setCfg((c) => ({ ...c, registry }))} log={log} />}
+            {tab === "Training" && practiceCard}
             {tab === "Training" && <Training rules={rules} setRules={setRules} reviews={studyReviews} dict={dict} />}
-            {tab === "Autopilot" && <><Pairing /><AutopilotPanel study={v.active} r={r ?? null} report={report} /></>}
+            {tab === "Autopilot" && <><AutopilotPanel study={v.active} r={r ?? null} report={report} hasForm={!!dict?.fields.length} practice={v.active === PRACTICE} go={setTab} /><Pairing /></>}
           </>}
         </>}
         {page === "Settings" && <>
