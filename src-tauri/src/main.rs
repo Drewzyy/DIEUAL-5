@@ -14,36 +14,52 @@ fn ocr_bin() -> Result<PathBuf, String> {
     Ok(exe.parent().ok_or("no exe dir")?.join("cp-ocr"))
 }
 
-/// mode: "region" (you drag a box) or "screen" (main display, no prompt).
-/// only_if_changed: skip OCR when the screen is identical to last time (watch mode).
-/// The screenshot is deleted immediately after reading. Returns OCR lines, or "UNCHANGED".
+/// True when macOS Screen Recording is granted (so screencapture can see other apps' windows).
+#[cfg(target_os = "macos")]
+fn screen_recording_ok() -> bool { core_graphics::access::ScreenCaptureAccess::default().preflight() }
+#[cfg(not(target_os = "macos"))]
+fn screen_recording_ok() -> bool { true }
+
+/// mode: "region" (you drag a box) or "screen" (every display, no prompt).
+/// only_if_changed: skip OCR when nothing has changed since last time (watch mode).
+/// Screenshots are deleted immediately after reading and never written anywhere else. Returns OCR
+/// lines, "UNCHANGED", "NO_SCREEN_PERMISSION" (Screen Recording is off), or Err("cancelled").
 #[tauri::command]
 async fn capture_text(mode: String, only_if_changed: bool) -> Result<String, String> {
     if mode != "region" && mode != "screen" { return Err("invalid capture mode".into()); }
+    // Without Screen Recording, screencapture silently blanks every other app's window, so a
+    // whole-screen read would come back empty with no hint of why. Say so instead.
+    if mode == "screen" && !screen_recording_ok() { return Ok("NO_SCREEN_PERMISSION".into()); }
     static SEQ: AtomicU64 = AtomicU64::new(0);
-    let tmp = std::env::temp_dir().join(format!("cp-{}-{}-{}.png", std::process::id(), mode, SEQ.fetch_add(1, Ordering::SeqCst)));
-    // Deletes the screenshot on every exit path (including early returns and errors).
-    struct Cleanup(PathBuf);
-    impl Drop for Cleanup { fn drop(&mut self) { let _ = std::fs::remove_file(&self.0); } }
-    let _cleanup = Cleanup(tmp.clone());
+    let seq = SEQ.fetch_add(1, Ordering::SeqCst);
+    // One temp path per possible display; screencapture writes one file per display for screen mode.
+    let n = if mode == "screen" { 8 } else { 1 };
+    let paths: Vec<PathBuf> = (0..n).map(|i| std::env::temp_dir().join(format!("cp-{}-{}-{}-{}.png", std::process::id(), mode, seq, i))).collect();
+    // Deletes every screenshot on all exit paths (including early returns and errors).
+    struct Cleanup(Vec<PathBuf>);
+    impl Drop for Cleanup { fn drop(&mut self) { for p in &self.0 { let _ = std::fs::remove_file(p); } } }
+    let _cleanup = Cleanup(paths.clone());
     let mut c = Command::new("/usr/sbin/screencapture");
     c.arg("-x");
-    if mode == "region" { c.arg("-i"); } else { c.arg("-m"); }
-    c.arg(&tmp);
+    if mode == "region" { c.arg("-i"); } // region: one interactive shot. screen: all displays.
+    for p in &paths { c.arg(p); }
     c.status().map_err(|e| format!("screencapture failed: {e}"))?;
-    if !tmp.exists() { return Err("cancelled".into()); }
-    let bytes = std::fs::read(&tmp).map_err(|e| e.to_string())?;
+    // Only the displays that were actually written exist; a cancelled region shot writes nothing.
+    let shots: Vec<PathBuf> = paths.into_iter().filter(|p| p.exists()).collect();
+    if shots.is_empty() { return Err("cancelled".into()); }
     let mut h = DefaultHasher::new();
-    bytes.hash(&mut h);
+    for p in &shots { std::fs::read(p).map_err(|e| e.to_string())?.hash(&mut h); }
     let hv = h.finish();
-    if only_if_changed && LAST_HASH.swap(hv, Ordering::SeqCst) == hv {
-        return Ok("UNCHANGED".into());
-    }
+    if only_if_changed && LAST_HASH.swap(hv, Ordering::SeqCst) == hv { return Ok("UNCHANGED".into()); }
     LAST_HASH.store(hv, Ordering::SeqCst);
-    let out = Command::new(ocr_bin()?).arg(&tmp).output();
-    let out = out.map_err(|e| format!("text reader failed: {e}"))?;
-    if !out.status.success() { return Err(String::from_utf8_lossy(&out.stderr).into()); }
-    Ok(String::from_utf8_lossy(&out.stdout).into())
+    let mut text = String::new();
+    for p in &shots {
+        let out = Command::new(ocr_bin()?).arg(p).output().map_err(|e| format!("text reader failed: {e}"))?;
+        if !out.status.success() { return Err(String::from_utf8_lossy(&out.stderr).into()); }
+        if !text.is_empty() { text.push('\n'); }
+        text.push_str(&String::from_utf8_lossy(&out.stdout));
+    }
+    Ok(text)
 }
 
 #[tauri::command]

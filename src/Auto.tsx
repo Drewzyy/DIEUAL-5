@@ -24,9 +24,9 @@ export async function cursorPos(): Promise<{ x: number; y: number }> {
   const [x, y] = await invoke<[number, number]>("cursor_pos");
   return { x, y };
 }
-export async function readScreen(onlyIfChanged = false): Promise<Obs[] | "UNCHANGED"> {
+export async function readScreen(onlyIfChanged = false): Promise<Obs[] | "UNCHANGED" | "NO_SCREEN_PERMISSION"> {
   const out = await invoke<string>("capture_text", { mode: "screen", onlyIfChanged });
-  if (out === "UNCHANGED") return out;
+  if (out === "UNCHANGED" || out === "NO_SCREEN_PERMISSION") return out;
   return excludeRects(parseObs(out), await ownRects());
 }
 

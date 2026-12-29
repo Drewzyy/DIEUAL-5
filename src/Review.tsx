@@ -38,15 +38,17 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
   const [where, setWhere] = useState(""); // where the user is in Epic, e.g. "Results Review > Labs"
   const [watch, setWatch] = useState(false), [scanMsg, setScanMsg] = useState(""), [extra, setExtra] = useState("");
   const watchRef = useRef(false);
+  const PERM_MSG = "macOS is not letting ChartPilot read the screen. Turn on Screen Recording for ChartPilot in System Settings > Privacy & Security > Screen Recording, then fully quit and reopen the app.";
   const scan = async (mode: "region" | "screen", onlyIfChanged = false) => {
     if (!isTauri()) { setScanMsg("Screen reading works in the installed Mac app."); return; }
     try {
       let rows: string[], lowConf: number;
-      if (mode === "screen") { // whole display: ignore ChartPilot's own windows
+      if (mode === "screen") { // every display: ignore ChartPilot's own windows
         const o = await readScreen(onlyIfChanged); if (o === "UNCHANGED") return;
+        if (o === "NO_SCREEN_PERMISSION") { setScanMsg(PERM_MSG); if (watchRef.current) setWatch(false); return; }
         ({ rows, lowConf } = parseOcrOutput(o.map((b) => [b.y, b.x, b.h, b.conf, b.w ?? 0, b.text].join("\t")).join("\n")));
       } else { const out = await capture(mode, onlyIfChanged); if (out === "UNCHANGED") return; ({ rows, lowConf } = parseOcrOutput(out)); }
-      if (!rows.length) { setScanMsg("No text found. If this keeps happening, turn on Screen Recording for ChartPilot in System Settings > Privacy & Security, then restart the app."); return; }
+      if (!rows.length) { setScanMsg(mode === "screen" ? `No text read from any display. ${PERM_MSG} If Epic is on another Mac or a mirrored screen, it cannot be read.` : "No text found. If this keeps happening, turn on Screen Recording for ChartPilot in System Settings > Privacy & Security, then restart the app."); return; }
       setChart((c) => (mode === "region" && c ? c + "\n" : "") + rows.join("\n"));
       setScanMsg(`Read ${rows.length} lines${lowConf ? `, ${lowConf} hard to read (check them)` : ""}. The screenshot was deleted.`);
     } catch (err) { setScanMsg(String(err) === "cancelled" ? "" : `Could not read the screen: ${err}`); }
@@ -55,7 +57,9 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
     watchRef.current = watch; document.body.classList.toggle("watch", watch); if (!watch) return;
     log("Watch mode started");
     let alive = true;
-    const loop = async () => { while (alive && watchRef.current) { await scan("screen", true); await new Promise((res) => setTimeout(res, 3000)); } };
+    // First pass forces a real read (ignores the unchanged-since-last-time check) so turning Watch
+    // on always does one full scan and reports what happened; after that, skip unchanged frames.
+    const loop = async () => { let first = true; while (alive && watchRef.current) { await scan("screen", !first); first = false; await new Promise((res) => setTimeout(res, 3000)); } };
     loop();
     const esc = (ev: KeyboardEvent) => { if (ev.key === "Escape") setWatch(false); };
     window.addEventListener("keydown", esc);
