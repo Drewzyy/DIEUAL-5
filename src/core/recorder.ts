@@ -21,6 +21,12 @@ export function stopRecording(rec: Recording, now: () => string = nowIso): Recor
   return rec.stoppedAt ? rec : { ...rec, stoppedAt: now() };
 }
 
+/** Stop a recording and append it to the saved list, keeping at most `cap` most-recent recordings.
+ *  Pure, so the save never has to run inside a React state updater. */
+export function saveRecording(list: Recording[] | undefined, rec: Recording, cap = 50, now: () => string = nowIso): Recording[] {
+  return [...(list ?? []).slice(-(cap - 1)), stopRecording(rec, now)];
+}
+
 export function durationSec(rec: Recording): number {
   const end = rec.stoppedAt ? Date.parse(rec.stoppedAt) : Date.now();
   return Math.max(0, Math.round((end - Date.parse(rec.startedAt)) / 1000));

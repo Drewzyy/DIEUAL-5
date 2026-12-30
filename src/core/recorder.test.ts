@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { newRecording, addStep, stopRecording, durationSec, summarize } from "./recorder";
+import { newRecording, addStep, stopRecording, saveRecording, durationSec, summarize } from "./recorder";
 
 const clock = (...iso: string[]) => { let i = 0; return () => iso[Math.min(i++, iso.length - 1)]; };
 
@@ -34,6 +34,19 @@ describe("recorder", () => {
     expect(r.stoppedAt).toBe("2030-01-01T00:05:00.000Z");
     const again = stopRecording(r, () => "2030-01-01T00:09:00.000Z");
     expect(again.stoppedAt).toBe("2030-01-01T00:05:00.000Z");
+  });
+
+  it("saveRecording stops the recording, appends it, and caps the saved list", () => {
+    const existing = Array.from({ length: 50 }, (_, i) => newRecording("S", `old${i}`));
+    const fresh = newRecording("S", "new", () => "2030-01-01T00:00:00.000Z");
+    const saved = saveRecording(existing, fresh, 50, () => "2030-01-01T00:01:00.000Z");
+    expect(saved.length).toBe(50); // capped: oldest dropped
+    expect(saved[0].record).toBe("old1"); // old0 fell off
+    const last = saved[saved.length - 1];
+    expect(last.record).toBe("new");
+    expect(last.stoppedAt).toBe("2030-01-01T00:01:00.000Z"); // stopped on save
+    expect(fresh.stoppedAt).toBeUndefined(); // input untouched
+    expect(saveRecording(undefined, fresh).length).toBe(1); // handles no prior list
   });
 
   it("reports duration and a readable summary", () => {

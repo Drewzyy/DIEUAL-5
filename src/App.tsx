@@ -22,7 +22,7 @@ import { Route } from "./core/navigate";
 import { Onboarding, Step as OnbStep } from "./Onboarding";
 import { Tour, TourStep } from "./Tour";
 import { RuleSet, empty as emptyRules, propose, record } from "./core/learning";
-import { Recording, newRecording, addStep, stopRecording, summarize } from "./core/recorder";
+import { Recording, newRecording, addStep, saveRecording, summarize } from "./core/recorder";
 
 interface StudyCfg { dict: Dictionary | null; rules: Study; learning?: RuleSet; registry?: RegCfg; routes?: Route[] }
 interface Vault { studies: Record<string, StudyCfg>; active: string; reviews: Record<string, ReviewState>; current: string; activity?: { t: string; what: string }[]; obsidian?: string; tracker?: Tracker; conn?: ConnSettings; recordings?: Recording[] }
@@ -132,7 +132,7 @@ export default function App() {
     setRec((rr) => (rr ? addStep(rr, kind, what) : rr)); // when recording, capture the same action as a step
   };
   const startRec = () => setRec(newRecording(v.active || "(no study)", v.current || ""));
-  const stopRec = () => setRec((rr) => { if (!rr) return null; const done = stopRecording(rr); setV((x) => ({ ...x, recordings: [...(x.recordings ?? []).slice(-49), done] })); return null; });
+  const stopRec = () => { if (!rec) return; setV((x) => ({ ...x, recordings: saveRecording(x.recordings, rec) })); setRec(null); };
   const rules = cfg?.learning ?? emptyRules();
   const setRules = (l: RuleSet) => setCfg((c) => ({ ...c, learning: l }));
   const learn = (variable: string, location: string, term: string) => setCfg((c) => {
