@@ -22,9 +22,10 @@ import { Route } from "./core/navigate";
 import { Onboarding, Step as OnbStep } from "./Onboarding";
 import { Tour, TourStep } from "./Tour";
 import { RuleSet, empty as emptyRules, propose, record } from "./core/learning";
+import { Recording, newRecording, addStep, stopRecording, summarize } from "./core/recorder";
 
 interface StudyCfg { dict: Dictionary | null; rules: Study; learning?: RuleSet; registry?: RegCfg; routes?: Route[] }
-interface Vault { studies: Record<string, StudyCfg>; active: string; reviews: Record<string, ReviewState>; current: string; activity?: { t: string; what: string }[]; obsidian?: string; tracker?: Tracker; conn?: ConnSettings }
+interface Vault { studies: Record<string, StudyCfg>; active: string; reviews: Record<string, ReviewState>; current: string; activity?: { t: string; what: string }[]; obsidian?: string; tracker?: Tracker; conn?: ConnSettings; recordings?: Recording[] }
 const VKEY = "cp.vault";
 const emptyVault = (): Vault => ({ studies: {}, active: "", reviews: {}, current: "" });
 // v0.4 saved one dict at top level: move it into a study
@@ -58,6 +59,7 @@ export default function App() {
   const [loadErr, setLoadErr] = useState(""), [saveErr, setSaveErr] = useState(""), [toast, setToast] = useState("");
   const [addingStudy, setAddingStudy] = useState(false), [studyName, setStudyName] = useState("");
   const [report, setReport] = useState<FillReport | null>(null);
+  const [rec, setRec] = useState<Recording | null>(null);
   const [tour, setTour] = useState(false);
   useEffect(() => { (async () => {
     try {
@@ -125,7 +127,12 @@ export default function App() {
   if (!key && !loadErr) return <div className="lock muted">Loading</div>;
   const cfg = v.studies[v.active], dict = cfg?.dict ?? null;
   const setCfg = (f: (c: StudyCfg) => StudyCfg) => setV((x) => ({ ...x, studies: { ...x.studies, [x.active]: f(x.studies[x.active]) } }));
-  const log = (what: string) => setV((x) => ({ ...x, activity: [...(x.activity ?? []).slice(-499), { t: new Date().toISOString(), what }] }));
+  const log = (what: string, kind = "step") => {
+    setV((x) => ({ ...x, activity: [...(x.activity ?? []).slice(-499), { t: new Date().toISOString(), what }] }));
+    setRec((rr) => (rr ? addStep(rr, kind, what) : rr)); // when recording, capture the same action as a step
+  };
+  const startRec = () => setRec(newRecording(v.active || "(no study)", v.current || ""));
+  const stopRec = () => setRec((rr) => { if (!rr) return null; const done = stopRecording(rr); setV((x) => ({ ...x, recordings: [...(x.recordings ?? []).slice(-49), done] })); return null; });
   const rules = cfg?.learning ?? emptyRules();
   const setRules = (l: RuleSet) => setCfg((c) => ({ ...c, learning: l }));
   const learn = (variable: string, location: string, term: string) => setCfg((c) => {
@@ -228,7 +235,7 @@ export default function App() {
             {tab === "REDCap form" && <RedcapConfig dict={dict} setDict={(d) => setCfg((c) => ({ ...c, dict: d }))} />}
             {tab === "Registry" && <RegistryPage key={v.active} dict={dict} reviews={studyReviews} cfg={cfg?.registry ?? { path: "", idCol: "", map: {} }} setCfg={(registry) => setCfg((c) => ({ ...c, registry }))} log={log} />}
             {tab === "Training" && <Training rules={rules} setRules={setRules} reviews={studyReviews} dict={dict} />}
-            {tab === "Autopilot" && <><Pairing /><AutopilotPanel study={v.active} r={r ?? null} report={report} /></>}
+            {tab === "Autopilot" && <><Pairing /><RecorderBar rec={rec} onStart={startRec} onStop={stopRec} recordings={v.recordings ?? []} /><AutopilotPanel study={v.active} r={r ?? null} report={report} /></>}
           </>}
         </>}
         {page === "Settings" && <>
@@ -244,6 +251,21 @@ export default function App() {
       {tour && <Tour steps={TOUR} onNavigate={onTourStep} onClose={closeTour} />}
     </div>
   );
+}
+
+function RecorderBar({ rec, onStart, onStop, recordings }: { rec: Recording | null; onStart: () => void; onStop: () => void; recordings: Recording[] }) {
+  const last = recordings[recordings.length - 1];
+  return <div className={"card" + (rec ? " watching" : "")}>
+    <h3>Record my moves {rec && <span className="warn">recording · {summarize(rec)}</span>}</h3>
+    <p className="muted small">Logs the steps you take through a chart (screen reads, field confirmations, auto-fills) with timestamps, so your method is captured. It does not record your mouse or keyboard inside Epic. Nothing leaves this Mac.</p>
+    <div className="row">
+      {!rec ? <button className="primary" onClick={onStart}>Start recording</button>
+        : <button className="stop" onClick={onStop}>Stop recording</button>}
+    </div>
+    {rec && !!rec.steps.length && <ol className="small">{rec.steps.slice(-12).map((s, i) => <li key={i}><span className="muted">{new Date(s.t).toLocaleTimeString()}</span> {s.what}</li>)}</ol>}
+    {rec && !rec.steps.length && <div className="muted small">No steps yet. Switch to the Reviews tab and work the chart; your actions show here.</div>}
+    {!rec && last && <div className="muted small">Last recording: {summarize(last)} on record {last.record}. {recordings.length} saved.</div>}
+  </div>;
 }
 
 const STEPS = [

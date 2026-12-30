@@ -50,6 +50,7 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
       } else { const out = await capture(mode, onlyIfChanged); if (out === "UNCHANGED") return; ({ rows, lowConf } = parseOcrOutput(out)); }
       if (!rows.length) { setScanMsg(mode === "screen" ? `No text read from any display. ${PERM_MSG} If Epic is on another Mac or a mirrored screen, it cannot be read.` : "No text found. If this keeps happening, turn on Screen Recording for ChartPilot in System Settings > Privacy & Security, then restart the app."); return; }
       setChart((c) => (mode === "region" && c ? c + "\n" : "") + rows.join("\n"));
+      log(`Read ${rows.length} lines from ${mode === "screen" ? "every display" : "a screen region"}`);
       setScanMsg(`Read ${rows.length} lines${lowConf ? `, ${lowConf} hard to read (check them)` : ""}. The screenshot was deleted.`);
     } catch (err) { setScanMsg(String(err) === "cancelled" ? "" : `Could not read the screen: ${err}`); }
   };
@@ -123,6 +124,7 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
     if (!selField) return;
     upd(sel, entryFrom(selField, c, false));
     if (where) { const term = termsFor(selField).find((t) => c.line.toLowerCase().includes(t.toLowerCase())) ?? ""; learn(sel, where, term); }
+    log(`Confirmed ${sel}${where ? ` from ${where}` : ""}`);
   };
   // One click: put the top unused on-screen match into every empty field, marked unverified so you review them.
   const fillBest = () => {
@@ -136,6 +138,7 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
     }
     if (!fills.length) { setScanMsg("Nothing new on screen matches an empty field. Read more of the chart."); return; }
     setR((x) => { const entries = { ...x.entries }; for (const [v, p] of fills) entries[v] = { ...(entries[v] ?? blank()), ...p }; return { ...x, entries } as ReviewState; });
+    log(`Auto-filled ${fills.length} field(s) from the screen`);
     setScanMsg(`Auto-filled ${fills.length} field(s) from the screen, marked unverified. Check each one. Nothing is saved.`);
   };
   const issues = crossCheck(formFields, vals, []);
