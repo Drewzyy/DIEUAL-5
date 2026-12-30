@@ -25,7 +25,7 @@ const count = (n, one, many = one + "s") => n + " " + (+n === 1 ? one : many);
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 
 // The plan. Charts left as of Dec 23, 2026, as the user reported them.
-const STUDIES = [{ key: "c", name: "COBTT", total: 200, due: dayAt(2026, 12, 31) }, { key: "p", name: "PEG", total: 70, due: dayAt(2027, 1, 5) }];
+const STUDIES = [{ key: "c", name: "COBTT", total: 283, from: dayAt(2026, 12, 29), due: dayAt(2026, 12, 31) }, { key: "p", name: "PEG", total: 70, due: dayAt(2027, 1, 5) }];
 const OFF = [dayAt(2026, 12, 24), dayAt(2026, 12, 25)];   // family holidays
 const MCAT = dayAt(2027, 3, 12);
 // [id, name, start as shown, start in minutes after midnight]
@@ -67,7 +67,8 @@ function mood(ctx) {
   return ["smiley-sad", "Sad, nothing done yet"];
 }
 const tasksFor = ctx => tasksOn(today(ctx));
-const doneOf = (ctx, key) => Object.values(ctx.state.log).reduce((a, d) => a + (d[key] ?? 0), 0);
+// Counts only days from the study's recount day on.
+const doneOf = (ctx, key) => { const from = STUDIES.find(s => s.key === key)?.from ?? -Infinity; return Object.entries(ctx.state.log).reduce((a, [day, d]) => a + (Number(day) >= from ? d[key] ?? 0 : 0), 0); };
 const dayLog = (ctx, d) => ctx.state.log[d] ?? { t: [] };
 function mission(ctx) {
   const d = today(ctx);
