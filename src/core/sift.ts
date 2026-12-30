@@ -51,7 +51,8 @@ export function parseDt(s: string | undefined | null): Date | null {
   if (ap === "pm" && hr < 12) hr += 12;
   if (ap === "am" && hr === 12) hr = 0;
   const d = new Date(Date.UTC(y, +m[1] - 1, +m[2], hr, +m[5]));
-  return isNaN(d.getTime()) ? null : d;
+  // Date.UTC rolls 02/31 or 25:00 over to another day; an impossible date is unreadable, not a different one.
+  return hr > 23 || +m[5] > 59 || d.getUTCMonth() !== +m[1] - 1 || d.getUTCDate() !== +m[2] ? null : d;
 }
 export const fmtDt = (d: Date | null): string => (d ? d.toISOString().slice(0, 16).replace("T", " ") : "no time");
 const sameYmd = (d: Date, mdy: string): boolean => {

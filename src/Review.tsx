@@ -4,6 +4,10 @@ import { RuleSet, ranked } from "./core/learning";
 import { parseRegistry, patientVars } from "./core/registry";
 import type { RegCfg } from "./Pages";
 import { readScreen } from "./Auto";
+import Paste from "./Paste";
+import { sift, Vitals } from "./core/sift";
+import { autofill, localModels, Outcome } from "./core/autofill";
+import { httpFetch } from "./core/net";
 import { Dictionary, RedcapField } from "./core/redcap";
 import { visibility } from "./core/branching";
 import { validateValue } from "./core/validate";
@@ -16,7 +20,7 @@ import example from "../studies/default.json";
 export type TxRow = Omit<TxEvent, "start"> & { startRaw: string; qtyRaw: string };
 export interface ReviewState { id: string; form: string; entries: Record<string, Entry>; tx: TxRow[]; anchor: string; endH: string; updated: string }
 export const newReview = (id: string, form: string): ReviewState => ({ id, form, entries: {}, tx: [], anchor: "", endH: "24", updated: new Date().toISOString() });
-export type Entry = { state: FieldState | ""; value: string; source: string; time: string; excerpt: string; searched: string };
+export type Entry = { state: FieldState | ""; value: string; source: string; time: string; excerpt: string; searched: string; check?: string }; // check: why an AI answer needs a look
 const blank = (): Entry => ({ state: "", value: "", source: "", time: "", excerpt: "", searched: "" });
 const STATES: FieldState[] = ["POPULATED", "NOT_FOUND", "NOT_DOCUMENTED", "UNVERIFIED", "CONFLICT"];
 
@@ -35,6 +39,9 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
   const setForm = (form: string) => setR((x) => ({ ...x, form }));
   const [sel, setSel] = useState("");
   const [chart, setChart] = useState("");
+  const [pasted, setPasted] = useState(""), [vitals, setVitals] = useState<Vitals>({}); // Paste chart tab: memory only, kept apart so Watch cannot overwrite it
+  const [aiMsg, setAiMsg] = useState(""); const aiRef = useRef<AbortController | null>(null);
+  useEffect(() => () => aiRef.current?.abort(), []); // leaving this record must never let answers land in the next one
   const [where, setWhere] = useState(""); // where the user is in Epic, e.g. "Results Review > Labs"
   const [watch, setWatch] = useState(false), [scanMsg, setScanMsg] = useState(""), [extra, setExtra] = useState("");
   const watchRef = useRef(false);
@@ -66,9 +73,9 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
     window.addEventListener("keydown", esc);
     return () => { alive = false; window.removeEventListener("keydown", esc); log("Watch mode stopped"); };
   }, [watch]);
-  const [tab, setTab] = useState<"fields" | "transfusion" | "report">("fields");
+  const [tab, setTab] = useState<"fields" | "paste" | "transfusion" | "report">("fields");
   const [copied, setCopied] = useState(""), [ruleErr, setRuleErr] = useState("");
-  const lines = useMemo(() => chart.split(/\r?\n/).filter((l) => l.trim()), [chart]);
+  const lines = useMemo(() => (pasted + "\n" + chart).split(/\r?\n/).filter((l) => l.trim()), [pasted, chart]);
   const [mrn, setMrn] = useState(""), [encDate, setEncDate] = useState(""); // looked up from the registry for this record, shown as a reference; never saved
   const [fromReg, setFromReg] = useState(false);
   // Prefill MRN and encounter date from the registry row for this record, so the right patient is guaranteed and you don't retype.
@@ -136,11 +143,44 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
       used.add(c.line);
       fills.push([f.variable, entryFrom(f, c, true)]);
     }
-    if (!fills.length) { setScanMsg("Nothing new on screen matches an empty field. Read more of the chart."); return; }
+    if (!fills.length) { setScanMsg("Nothing new in the chart text matches an empty field. Read or paste more of the chart."); return; }
     setR((x) => { const entries = { ...x.entries }; for (const [v, p] of fills) entries[v] = { ...(entries[v] ?? blank()), ...p }; return { ...x, entries } as ReviewState; });
-    log(`Auto-filled ${fills.length} field(s) from the screen`);
-    setScanMsg(`Auto-filled ${fills.length} field(s) from the screen, marked unverified. Check each one. Nothing is saved.`);
+    log(`Auto-filled ${fills.length} field(s) from the chart text`);
+    setScanMsg(`Auto-filled ${fills.length} field(s) from the chart text, marked unverified. Check each one. Nothing is saved.`);
   };
+  // Local AI: fill every visible empty field, then again for fields that branching just revealed.
+  const runAi = async (model: string) => {
+    if (aiRef.current) return;
+    const ctl = new AbortController(); aiRef.current = ctl; setWatch(false);
+    const all: Outcome = { answers: [], rejected: [], failed: [], partial: false }, tried = new Set<string>(), v2 = { ...vals };
+    try {
+      const found = sift(pasted, { ...vitals, arrival: r.anchor });
+      for (let pass = 0; pass < 4; pass++) {
+        const todo = formFields.filter((f) => !tried.has(f.variable) && !e[f.variable]?.state && visibility(f.branching, v2) !== "hidden");
+        if (!todo.length) break;
+        todo.forEach((f) => tried.add(f.variable));
+        setAiMsg(`Reading the chart for ${todo.length} fields...`);
+        const o = await autofill({ fetch: httpFetch, model, text: pasted, fields: todo, termsFor, strategy: (v) => study.fields.find((s) => s.variable === v), arrival: r.anchor, discharge: vitals.discharge, sift: found, signal: ctl.signal,
+          progress: (d, t) => setAiMsg(`Pass ${pass + 1}: ${d} of ${t} parts done. You can leave this running, but stay in this review.`) });
+        ctl.signal.throwIfAborted(); // the review may have been closed while the model was answering
+        setR((x) => { const entries = { ...x.entries };
+          for (const a of o.answers) if (!entries[a.variable]?.state) entries[a.variable] = { ...(entries[a.variable] ?? blank()), value: a.value, excerpt: a.excerpt, source: "pasted chart", state: "UNVERIFIED", check: a.check };
+          return { ...x, entries }; });
+        for (const a of o.answers) { const f = dict.fields.find((y) => y.variable === a.variable)!;
+          if (f.type === "checkbox") a.value.split(",").forEach((c) => (v2[`${a.variable}___${c.trim()}`] = "1")); else v2[a.variable] = validateValue(f, a.value).value ?? a.value; }
+        all.answers.push(...o.answers); all.rejected.push(...o.rejected); all.failed.push(...o.failed); all.partial ||= o.partial;
+      }
+      const n = all.answers.length, look = all.answers.filter((a) => a.check).length;
+      log(`Local AI answered ${n} of ${tried.size} fields`);
+      setAiMsg([`Answered ${n} of ${tried.size} fields: ${n - look} match the chart word for word, ${look} need a look.`,
+        all.rejected.length && `Threw out ${all.rejected.length} bad answers (${all.rejected.join("; ")}).`,
+        all.failed.length && `The model failed on ${all.failed.length} fields, so they were not searched: ${all.failed.join(", ")}.`,
+        all.partial && "The chart was too long to show the model whole, so it saw the parts that mention each field. A blank does not mean it is not in the chart."].filter(Boolean).join(" "));
+    } catch (err) { if (!ctl.signal.aborted) setAiMsg(`Stopped: ${err}`); else setAiMsg("Stopped. Answers from finished passes were kept."); }
+    finally { aiRef.current = null; }
+  };
+  const exact = shown.filter((f) => e[f.variable]?.state === "UNVERIFIED" && e[f.variable].check === "");
+  const acceptExact = () => { setR((x) => { const entries = { ...x.entries }; for (const f of exact) entries[f.variable] = { ...entries[f.variable], state: "POPULATED" }; return { ...x, entries }; }); log(`Accepted ${exact.length} exact match(es)`); };
   const issues = crossCheck(formFields, vals, []);
   // UNVERIFIED is not resolved: bulk-fill must not make the count look done.
   const done = shown.filter((f) => { const s = e[f.variable]?.state; return s && s !== "UNVERIFIED"; }).length;
@@ -162,7 +202,7 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
       </div>
     </div>
     <p className="muted small">Rules: {study.name}. {done}/{shown.length} fields resolved. Saved encrypted on this Mac as you type. Screen text is never saved.</p>
-    <div className="tabs">{(["fields", "transfusion", "report"] as const).map((t) => <button key={t} className={t === tab ? "nav on" : "nav"} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
+    <div className="tabs">{(["fields", "paste", "transfusion", "report"] as const).map((t) => <button key={t} className={t === tab ? "nav on" : "nav"} onClick={() => setTab(t)}>{t === "paste" ? "Paste chart" : t[0].toUpperCase() + t.slice(1)}</button>)}</div>
 
     {tab === "fields" && <div className="split">
       <div className="col">
@@ -186,7 +226,7 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
             <div className="row" style={{ margin: 0 }}><b>{c.value}</b>{c.time && <span className="muted small">{c.time}</span>}<span className={c.negated ? "warn" : "muted small"}>{c.why}</span>
               <button className="pill" style={{ marginLeft: "auto" }} onClick={() => use(c)}>Use</button></div>
             <div className="mono small muted">{c.line}</div></div>)}</div>}
-          {sel && lines.length > 0 && !cands.length && <div className="muted small" style={{ marginTop: 6 }}>Nothing on screen matches. Scroll or switch tabs in Epic, or add search words.</div>}
+          {sel && lines.length > 0 && !cands.length && <div className="muted small" style={{ marginTop: 6 }}>Nothing in the chart text matches. Read or paste more of the chart, or add search words.</div>}
         </div>
         <div className={`card ${watch ? "watching" : ""}`}>
           <h2>Read Epic {watch && <span className="warn">watching</span>}</h2>
@@ -212,6 +252,9 @@ export default function Review({ dict, study, setStudy, r, setR, rules, learn, l
         </div>
       </div>
     </div>}
+
+    {tab === "paste" && <Paste text={pasted} setText={setPasted} vitals={vitals} setVitals={setVitals} arrival={r.anchor} setArrival={(anchor) => setR((x) => ({ ...x, anchor }))} study={study} fill={fillBest} msg={scanMsg}
+      ai={{ msg: aiMsg, busy: !!aiRef.current, run: runAi, stop: () => aiRef.current?.abort(), models: () => localModels(httpFetch) }} exact={exact.length} accept={acceptExact} />}
 
     {tab === "transfusion" && <Transfusion study={study} r={r} setR={setR} />}
 
@@ -249,6 +292,7 @@ function FieldRow({ f, x, on, pick, upd, study, hits }: { f: RedcapField; x: Ent
       <input placeholder="source time" value={x.time} onChange={(ev) => upd({ time: ev.target.value })} />
       <input placeholder="locations searched, comma sep" value={x.searched} onChange={(ev) => upd({ searched: ev.target.value })} />
     </div>
+    {x.state === "UNVERIFIED" && x.check && <div className="warn">{x.check}</div>}
     {note && <div className="warn small">{note}</div>}
     <input className="wide" placeholder="evidence excerpt" value={x.excerpt} onChange={(ev) => upd({ excerpt: ev.target.value })} />
     {chk && !chk.ok && <div className="err small">{chk.error}</div>}
@@ -264,7 +308,7 @@ function Transfusion({ study, r, setR }: { study: Study; r: ReviewState; setR: (
   const setEv = (tx: TxRow[]) => setR((x) => ({ ...x, tx }));
   const setAnchor = (anchor: string) => setR((x) => ({ ...x, anchor }));
   const setEndH = (endH: string) => setR((x) => ({ ...x, endH }));
-  const a = parseStamp(anchor);
+  const a = parseStamp(anchor, { twoDigitYearPivot: 100 }); // arrival is shared with Paste chart, which accepts 01/01/30 as 2030
   const res = useMemo(() => a && R ? reconcile(ev.map((x) => ({ ...x, start: parseStamp(x.startRaw), quantity: x.qtyRaw ? Number(x.qtyRaw) : undefined })), R, windowFrom(a, 0, Number(endH) * 60)) : null, [ev, anchor, endH, R]);
   if (!R) return <div className="card">Study rules have no transfusion section.</div>;
   const add = () => setEv([...ev, { id: String(Date.now()), kind: "administration", product: Object.keys(R.products)[0], source: R.confirmingSources[0], excerpt: "", startRaw: "", qtyRaw: "", qtyUnit: "unit" }]);

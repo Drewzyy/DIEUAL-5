@@ -169,3 +169,10 @@ describe("sift eligibility", () => {
     expect(e.detail).toMatch(/not searched/);
   });
 });
+
+describe("impossible dates", () => {
+  it("are unreadable, not rolled over to another day", () => {
+    for (const bad of ["02/31/30 10:00", "13/01/30 10:00", "01/01/30 25:00", "01/01/30 10:75"]) expect(parseDt(bad)).toBeNull();
+    expect(parseDt("02/28/30 23:59")).not.toBeNull();
+  });
+});

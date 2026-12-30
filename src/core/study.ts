@@ -1,4 +1,5 @@
 // Study configuration is data, not code. See studies/example.json.
+import type { Rule } from "./sift";
 
 // A REDCap variable is a machine name like surgery_date. Show it to people with the
 // underscores as spaces. The real variable is never changed, only how it reads on screen.
@@ -22,7 +23,7 @@ export interface TransfusionRules {
   mlPerUnit?: Record<string, number>;             // only if protocol explicitly allows conversion
   duplicateWindowMin: number;                     // flag (never merge) un-numbered admins this close together
 }
-export interface Study { name: string; protocolNote: string; fields: FieldStrategy[]; transfusion?: TransfusionRules; sourceRank: string[] }
+export interface Study { name: string; protocolNote: string; fields: FieldStrategy[]; transfusion?: TransfusionRules; sourceRank: string[]; criteria?: Rule[] } // criteria come only from the local study-rules file
 
 export type FieldState = "POPULATED" | "NOT_FOUND" | "NOT_DOCUMENTED" | "UNVERIFIED" | "CONFLICT";
 export interface FieldResult {
