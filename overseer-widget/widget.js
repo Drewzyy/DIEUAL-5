@@ -24,19 +24,36 @@ const sayDay = (day, locale, options = { month: "short", day: "numeric", year: "
 const count = (n, one, many = one + "s") => n + " " + (+n === 1 ? one : many);
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 
-// The plan. Charts left as of Dec 23, 2026, as the user reported them.
-const STUDIES = [{ key: "c", name: "COBTT", total: 283, from: dayAt(2026, 12, 29), due: dayAt(2026, 12, 31) }, { key: "p", name: "PEG", total: 70, due: dayAt(2027, 1, 5) }];
+// The plan. Charts left as of Dec 29, 2026, as the user reported them: only charts logged from that day on count.
+const COUNT_FROM = dayAt(2026, 12, 29);
+const STUDIES = [{ key: "c", name: "COBTT", total: 283, due: dayAt(2026, 12, 31) }, { key: "p", name: "PEG", total: 70, due: dayAt(2027, 1, 12) }];
 const OFF = [dayAt(2026, 12, 24), dayAt(2026, 12, 25)];   // family holidays
-const MCAT = dayAt(2027, 3, 12);
+const MCAT = dayAt(2027, 2, 12);
 // [id, name, start as shown, start in minutes after midnight]
 const TASKS = [["wake", "Up, no snooze, light", "8:00", 480], ["food", "Protein breakfast", "8:15", 495], ["anki", "Anki due cards", "8:45", 525], ["fl2", "Finish FL2 review", "9:30", 570], ["uworld", "30 Qs in two 15s", "9:30", 570], ["cars", "10 CARS and review", "12:00", 720], ["charts", "Chart target", "1:15", 795], ["gym", "Gym", "5:15", 1035], ["sleep", "In bed by 11:30", "11:30", 1410]];
+// From Jan 1, as on the whiteboard: due Anki, 30 questions of each subject in the pair, 10 CARS, then more Anki. The pair rotates by study day.
+const PAIRS = [["Physics", "Biochem"], ["Psych", "Soc"], ["Chem", "Bio"]];
+const NEW_FROM = dayAt(2027, 1, 1), TAPER = dayAt(2027, 2, 5);
+const EXAMS = [[2027, 1, 3], [2027, 1, 17], [2027, 1, 31]].map(x => dayAt(...x));   // the day after each is its review
+const studyIndex = d => { let n = 0; for (let x = NEW_FROM; x < d; x++) if (!EXAMS.includes(x) && !EXAMS.includes(x - 1)) n++; return n; };
+const START = [["wake", "Up, no snooze, light", "7:30", 450], ["food", "Protein breakfast", "8:00", 480]], END = [["gym", "Gym", "5:15", 1035], ["sleep", "In bed by 11:30", "11:30", 1410]];
+const OWN = [["content", "30 min of content", "8:30", 1230], ["projects", "Claude and projects", "9:00", 1260]], PEG_DUE = dayAt(2027, 1, 12);
+function planOn(d) {
+  if (d < NEW_FROM) return TASKS.filter(x => x[0] !== "fl2" || d <= dayAt(2026, 12, 31));
+  if (d === MCAT) return [["exam", "MCAT exam day", "8:00", 480]];
+  if (EXAMS.includes(d)) return [...START, ["exam", "FL" + (3 + EXAMS.indexOf(d)) + " full-length exam", "9:00", 540], END[1]];
+  if (EXAMS.includes(d - 1)) return [...START, ["review", "FL" + (3 + EXAMS.indexOf(d - 1)) + " review", "9:00", 540], END[0], ...OWN, END[1]];
+  if (d >= TAPER) return [...START, ["anki", "Anki due cards", "8:30", 510], ["light", "Light review only", "9:30", 570], ...END];
+  const [a, b] = PAIRS[studyIndex(d) % 3];
+  return [...START, ["anki", "Anki due cards", "8:30", 510], ["q1", "30 " + a + " and review", "9:30", 570], ["q2", "30 " + b + " and review", "12:00", 720], ["cars", "10 CARS and review", "2:00", 840], ...(d <= PEG_DUE ? [["charts", "Chart target", "3:15", 915]] : [["research", "Research", "3:15", 915], ["edit", "Editing hour", "4:15", 975]]), END[0], ["anki2", "More Anki", "7:30", 1170], ...OWN, END[1]];
+}
 const clock = min => { const h = Math.floor(min / 60), m = min % 60; return (h % 12 || 12) + ":" + String(m).padStart(2, "0"); };
 const minuteOf = ctx => { const d = new Date(ctx.now); return d.getHours() * 60 + d.getMinutes(); };
 // When the task should end: the next later start in the plan.
-const endOf = x => TASKS.find(y => y[3] > x[3])?.[3] ?? 1440;
+const endOf = (ctx, x) => tasksFor(ctx).find(y => y[3] > x[3])?.[3] ?? 1440;
 // A late start shifts the whole day: minutes added to each start, kept per day.
 const shiftOf = ctx => (ctx.state.log[today(ctx)] ?? {}).s ?? 0;
-const startOf = (ctx, x) => x[3] + shiftOf(ctx), endAt = (ctx, x) => endOf(x) + shiftOf(ctx);
+const startOf = (ctx, x) => x[3] + shiftOf(ctx), endAt = (ctx, x) => endOf(ctx, x) + shiftOf(ctx);
 const msAt = (ctx, min) => { const d = new Date(ctx.now); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, min).getTime(); };
 const isOff = ctx => OFF.includes(today(ctx));
 const dueNow = ctx => { const n = minuteOf(ctx), list = tasksFor(ctx); return [...list].reverse().find(x => startOf(ctx, x) <= n) ?? list[0]; };
@@ -51,7 +68,7 @@ const { t, second, main, quiet, round, hero, box } = S;
 
 const today = ctx => dayOf(ctx.now, ctx.timeZone);
 const GREEN = P("#5CC06A", "#5CC06A");
-const tasksOn = d => TASKS.filter(x => x[0] !== "fl2" || d <= dayAt(2026, 12, 31));
+const tasksOn = d => planOn(d);
 const allDone = (ctx, d) => { const t = (ctx.state.log[d] ?? { t: [] }).t; return tasksOn(d).every(x => t.includes(x[0])); };
 const streak = (markOf, today) => { if (markOf(today) === false) return 0; let n = 0; for (let day = markOf(today) ? today : today - 1; markOf(day) && n < 3660; day--) n++; return n; };
 // Family days neither count nor break the streak.
@@ -67,8 +84,7 @@ function mood(ctx) {
   return ["smiley-sad", "Sad, nothing done yet"];
 }
 const tasksFor = ctx => tasksOn(today(ctx));
-// Counts only days from the study's recount day on.
-const doneOf = (ctx, key) => { const from = STUDIES.find(s => s.key === key)?.from ?? -Infinity; return Object.entries(ctx.state.log).reduce((a, [day, d]) => a + (Number(day) >= from ? d[key] ?? 0 : 0), 0); };
+const doneOf = (ctx, key) => Object.entries(ctx.state.log).reduce((a, [day, d]) => a + (+day >= COUNT_FROM ? d[key] ?? 0 : 0), 0);
 const dayLog = (ctx, d) => ctx.state.log[d] ?? { t: [] };
 function mission(ctx) {
   const d = today(ctx);
@@ -105,9 +121,6 @@ function undoIt(ctx) {
   if (chartsNow(ctx, m) && (dayLog(ctx, d)[m.key] ?? 0) > 0) return add(ctx, -1);
   const e = { t: [], ...dayLog(ctx, d) }; e.t = e.t.slice(0, -1); ctx.state.log = { ...ctx.state.log, [d]: e };
 }
-// Opens the Overseer chat in the Claude app, where the mic dictates an update.
-const CHAT = "https://claude.ai/code/session_01JP9P4T7TBjb8XMudGuFnLM";
-const mic = () => Link(CHAT, Icon("microphone", { font: 17, color: S.ink, width: 32, height: 32, label: "Talk to Overseer" }));
 const undoRound = ctx => round("arrow-bend-up-left", "Undo", "undo", {}, { hidden: !canUndo(ctx) });
 // The block at the top: what to do right now, and its buttons.
 function now(ctx, m, small) {
@@ -126,7 +139,7 @@ function now(ctx, m, small) {
   const sub = small ? (charts ? m.today + " of " + goal + " today" : count(rest.length, "task") + " after") : behind ? "Due now: " + nameOf(should, m) : charts ? m.today + " of " + goal + " today, " + count(m.work, "day") + " left" : rest[0] ? "Next: " + nameOf(rest[0], m) : cur ? "Last task today" : "MCAT in " + count(mcatDays(ctx), "day");
   const buttons = h => { return HStack({ spacing: 8 }, charts ? main(small || st === "late" ? "Add 1" : "Add 1 chart", "add", { n: 1 }, { height: h, maxWidth: "infinity" })
       : cur ? main("Done", "toggle", { id: cur[0] }, { icon: small ? undefined : "check", height: h, maxWidth: "infinity" }) : HStack({ height: h, maxWidth: "infinity" }, t("Day complete", 15, "semibold", { color: GREEN })),
-    small || !charts ? null : quiet("Done", "finishCharts", {}, { height: h, width: 76 }), small || st !== "late" ? null : round("clock-clockwise", "Shift the plan to start now", "shift", {}), small ? null : mic(), undoRound(ctx)); };
+    small || !charts ? null : quiet("Done", "finishCharts", {}, { height: h, width: 76 }), small || st !== "late" ? null : round("clock-clockwise", "Shift the plan to start now", "shift", {}), undoRound(ctx)); };
   const tasks = tasksFor(ctx), frac = charts ? m.frac : (tasks.length - rest.length - (cur ? 1 : 0)) / tasks.length;
   return { head, sub, buttons, frac, rest };
 }
@@ -156,7 +169,7 @@ widget = {
   layout: 2,
   initialState: { log: {} }, refreshMinutes: 360,
   timeline(ctx) { const d0 = new Date(ctx.now), starts = [];
-    for (let i = 0; i < 2; i++) for (const min of [...new Set(TASKS.map(x => x[3] + (i ? 0 : shiftOf(ctx))).concat(720))]) { const at = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i, Math.floor(min / 60), min % 60).getTime() + 1000; if (at > ctx.now) starts.push({ at, state: {} }); }
+    for (let i = 0; i < 2; i++) for (const min of [...new Set(tasksOn(today(ctx) + i).map(x => x[3] + (i ? 0 : shiftOf(ctx))).concat(720))]) { const at = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i, Math.floor(min / 60), min % 60).getTime() + 1000; if (at > ctx.now) starts.push({ at, state: {} }); }
     return [...midnights(ctx.now), ...starts].sort((a, b) => a.at - b.at).filter((e, i, a) => !i || e.at !== a[i - 1].at); },
   actions: {
     add(ctx, a) { add(ctx, a?.n ?? 1); },
@@ -182,9 +195,7 @@ widget = {
       return HStack({ ...root, align: "top", spacing: 32 }, VStack({ align: "leading", spacing: 14, width: cw }, top(ctx, m, cw), deadlines(ctx, cw)), VStack({ width: cw, maxHeight: "infinity" }, checklist(ctx, m, ctx.height - 40))); }
     const head = top(ctx, m, w);
     if (f === "large") return VStack(root, head, Spacer({ minLength: 16, maxHeight: 16 }), checklist(ctx, m, ctx.height - 40 - 165 - 16));
-    const d = today(ctx), days = Array.from({ length: 14 }, (_, i) => d - 13 + i).map(x => OFF.includes(x) ? null : allDone(ctx, x) ? 1 : 0);
-    const strip = VStack({ align: "leading", spacing: 6, width: w }, t("Last 14 days, family days blank", 15, "semibold", { color: S.gray }), Dots({ data: days, columns: 14, gap: 0.3, shape: "rounded", color: GREEN, today: 13, width: w, height: 18 }));
-    return VStack(root, head, Spacer({ minLength: 16, maxHeight: 16 }), checklist(ctx, m, ctx.height - 40 - 165 - 48 - 138 - 42), Spacer({ minLength: 16, maxHeight: 16 }), strip, Spacer({ minLength: 16, maxHeight: 16 }), deadlines(ctx, w));
+    return VStack(root, head, Spacer({ minLength: 16, maxHeight: 16 }), checklist(ctx, m, ctx.height - 40 - 165 - 32 - 138), Spacer({ minLength: 16, maxHeight: 16 }), deadlines(ctx, w));
   },
   leftOut: { small: ["finishCharts", "shift"] },
   extraWide: ctx => widget.render(ctx),
