@@ -1,0 +1,362 @@
+{
+ "name": "china max dumpling house",
+ "rating": 6,
+ "cover": {
+  "photo": "/tmp/claude-0/s/090957995124/scratchpad/food/front.png",
+  "when": "friday 12pm \u00b7 ~1 hr wait"
+ },
+ "dishes": [
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/58cde655-image.jpg",
+   "x": 100,
+   "y": 330,
+   "w": 760,
+   "items": [
+    {
+     "name": "Peking Duck Tacos",
+     "score": 2,
+     "notes": [
+      "served ice cold",
+      "wrap was chewy"
+     ]
+    }
+   ],
+   "blocks": [
+    {
+     "x": 100,
+     "y": 330,
+     "w": 760,
+     "scale": 1.5,
+     "items": [
+      {
+       "name": "Peking Duck Tacos",
+       "score": 2,
+       "notes": [
+        "served ice cold",
+        "wrap was chewy"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/3c686787-image.jpg",
+   "offset": 0,
+   "x": 70,
+   "y": 300,
+   "w": 440,
+   "items": [
+    {
+     "name": "Chicken Wontons w/ Chili Sauce",
+     "score": 7,
+     "notes": [
+      "sweet chili sauce",
+      "tastes like the costco ones"
+     ]
+    }
+   ]
+  },
+  {
+   "photo": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/981279c1-image.jpg",
+   "offset": 0,
+   "x": 70,
+   "y": 480,
+   "w": 420,
+   "items": [
+    {
+     "name": "Shumai",
+     "score": 7,
+     "notes": [
+      "solid, nothing special"
+     ]
+    },
+    {
+     "name": "Har Gow",
+     "score": 7,
+     "notes": [
+      "chewy wrapper",
+      "pretty standard"
+     ]
+    }
+   ],
+   "blocks": [
+    {
+     "x": 60,
+     "y": 250,
+     "w": 420,
+     "scale": 0.85,
+     "items": [
+      {
+       "name": "Shumai",
+       "score": 7,
+       "notes": [
+        "solid, nothing special"
+       ]
+      }
+     ]
+    },
+    {
+     "x": 40,
+     "y": 1300,
+     "w": 300,
+     "scale": 0.8,
+     "items": [
+      {
+       "name": "Har Gow",
+       "score": 7,
+       "notes": [
+        "chewy wrapper",
+        "pretty standard"
+       ]
+      }
+     ],
+     "auto": false
+    }
+   ]
+  },
+  {
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/5.jpg",
+   "blocks": [
+    {
+     "x": 30,
+     "y": 720,
+     "w": 290,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Sweet & Sour Baby Back Ribs",
+       "score": 8,
+       "notes": [
+        "sweet glaze",
+        "a little dry"
+       ]
+      }
+     ],
+     "auto": false
+    },
+    {
+     "x": 570,
+     "y": 720,
+     "w": 330,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Cucumber Salad",
+       "score": 6,
+       "notes": [
+        "basically just cucumber",
+        "a little acidic"
+       ]
+      }
+     ],
+     "auto": false
+    },
+    {
+     "x": 640,
+     "y": 1060,
+     "w": 380,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Egg Drop Soup",
+       "score": 3,
+       "notes": []
+      }
+     ],
+     "auto": false
+    },
+    {
+     "x": 640,
+     "y": 1180,
+     "w": 280,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Garlic String Beans",
+       "score": 6,
+       "notes": []
+      }
+     ],
+     "auto": false
+    },
+    {
+     "x": 40,
+     "y": 975,
+     "w": 380,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Pan Fried Dumplings",
+       "score": 7,
+       "notes": [
+        "pretty standard"
+       ]
+      }
+     ],
+     "auto": false
+    }
+   ]
+  },
+  {
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/7.jpg",
+   "blocks": [
+    {
+     "x": 60,
+     "y": 560,
+     "w": 330,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "BBQ Pork Buns",
+       "score": 8,
+       "notes": [
+        "very bready, not much filling",
+        "on the sweeter side"
+       ]
+      }
+     ],
+     "auto": false
+    },
+    {
+     "x": 830,
+     "y": 1060,
+     "w": 230,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Crab & Pork Xiao Long Bao",
+       "score": 8,
+       "notes": [
+        "really strong crab flavor",
+        "best xlb here"
+       ]
+      }
+     ],
+     "auto": false
+    },
+    {
+     "x": 60,
+     "y": 1120,
+     "w": 300,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Pork Xiao Long Bao",
+       "score": 5,
+       "notes": [
+        "regular xlb",
+        "came out super hot"
+       ]
+      }
+     ],
+     "auto": false
+    },
+    {
+     "x": 300,
+     "y": 410,
+     "w": 440,
+     "scale": 0.5,
+     "items": [
+      {
+       "name": "Truffle & Pork Xiao Long Bao",
+       "score": 3,
+       "notes": [
+        "couldn't taste any truffle"
+       ]
+      }
+     ],
+     "auto": false
+    }
+   ]
+  },
+  {
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/3.jpg",
+   "blocks": [
+    {
+     "x": 100,
+     "y": 330,
+     "w": 820,
+     "scale": 1.0,
+     "items": [
+      {
+       "name": "Chocolate Xiao Long Bao",
+       "score": 6,
+       "notes": [
+        "chocolate wasn't fully melted",
+        "kinda mid"
+       ]
+      }
+     ],
+     "auto": false
+    }
+   ]
+  },
+  {
+   "photo": "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/4.jpg",
+   "blocks": [
+    {
+     "x": 100,
+     "y": 260,
+     "w": 820,
+     "scale": 1.0,
+     "items": [
+      {
+       "name": "Steamed Custard Buns",
+       "score": 8,
+       "notes": [
+        "subtly sweet",
+        "really good"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "service": {
+  "photo": "/tmp/claude-0/s/090957995124/scratchpad/food/inside.png",
+  "service": [
+   "front desk was a little rude",
+   "seemed like they were swamped",
+   "our server was really nice"
+  ],
+  "ambiance": [
+   "packed the whole time",
+   "expect a wait"
+  ]
+ },
+ "menu": [
+  "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/7652b023-image.jpg",
+  "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/9d8640ac-image.jpg"
+ ],
+ "verdict": {
+  "map": "/root/.claude/uploads/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/1438490c-image.png",
+  "headline": "would try once for the novelty",
+  "notes": [
+   "missing staples like chicken feet",
+   "only worth it if you eat a lot"
+  ]
+ },
+ "price": "$37.99 weekend \u00b7 $34.99 weekday",
+ "final": {
+  "pick": "maybe",
+  "rows": [
+   [
+    "no",
+    "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/13.jpg",
+    "NOPE"
+   ],
+   [
+    "maybe",
+    "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/12.jpg",
+    "MAYBE"
+   ],
+   [
+    "yes",
+    "/tmp/claude-0/-home-user-Claude-Review/a2df17a6-d313-512f-8d80-ff81fbfe5a4f/images/11.jpg",
+    "FOR SURE"
+   ]
+  ]
+ }
+}
